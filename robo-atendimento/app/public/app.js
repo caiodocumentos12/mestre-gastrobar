@@ -170,7 +170,7 @@ async function carregarAgenda() {
         <div class="hora">${a.hora}<small>até ${a.hora_fim}</small></div>
         <div>
           <div class="nome">${esc(a.cliente_nome)} <span class="selo ${a.status}">${SITUACOES[a.status] || a.status}</span>${pagoTxt}</div>
-          <div class="proc">${esc(a.procedimento)}${a.medida ? ` — ${esc(a.medida)}` : ''} · ${dinheiro(a.preco)}${a.origem === 'whatsapp' ? ' · 🤖 robô' : a.origem === 'teste' ? ' · 🧪 teste' : ''}</div>
+          <div class="proc">${esc(a.procedimento)}${a.medida ? ` — ${esc(a.medida)}` : ''} · ${a.preco > 0 ? dinheiro(a.preco) : 'valor após avaliação'}${a.origem === 'whatsapp' ? ' · 🤖 robô' : a.origem === 'teste' ? ' · 🧪 teste' : ''}</div>
           ${a.obs ? `<div class="proc">📝 ${esc(a.obs)}</div>` : ''}
         </div>
         <div class="acoes">${zap}${botoes}</div>
@@ -286,6 +286,7 @@ function addLinhaProc(p = { nome: '', duracao: 30, preco: 0, ativo: true, apelid
     <div class="proc-linha"><input class="pNome" value="${esc(p.nome)}" placeholder="Nome do procedimento"><input class="pApelidos" value="${esc(p.apelidos || '')}" placeholder="ex.: botox">
     <input class="pDur" type="number" min="5" step="5" value="${p.duracao}"><input class="pPreco" type="number" min="0" step="0.01" value="${p.preco}">
     <input class="pAtivo" type="checkbox" ${p.ativo !== false ? 'checked' : ''}>
+    <label class="pAval"><input class="pAvalChk" type="checkbox" ${p.sob_avaliacao ? 'checked' : ''}> Valor só após avaliação <small>(procedimento personalizado, sem preço fixo)</small></label>
     <div class="pDoses">
       <div class="doses-lista">${(p.medidas || []).map(linhaDose).join('')}</div>
       <button type="button" class="botao-leve add-dose">+ Adicionar dose / medida</button>
@@ -329,7 +330,7 @@ $('#formAjustes').addEventListener('submit', async (e) => {
   try {
     const procedimentos = [...$$('.proc-linha')].map((l) => ({
       nome: l.querySelector('.pNome').value.trim(), duracao: Number(l.querySelector('.pDur').value),
-      preco: Number(l.querySelector('.pPreco').value), ativo: l.querySelector('.pAtivo').checked, apelidos: l.querySelector('.pApelidos').value.trim(),
+      preco: Number(l.querySelector('.pPreco').value), ativo: l.querySelector('.pAtivo').checked, sob_avaliacao: l.querySelector('.pAvalChk').checked, apelidos: l.querySelector('.pApelidos').value.trim(),
       medidas: lerMedidas(l, l.querySelector('.pNome').value),
     })).filter((p) => p.nome);
     const mensagens = {};
@@ -525,7 +526,7 @@ async function carregarCaixa() {
   caixaReceber = r.aReceber;
   $('#cxReceber').innerHTML = r.aReceber.length ? r.aReceber.map((a) => `
     <div class="item"><div class="hora">${a.hora}<small>${a.dia.split(',')[1] || ''}</small></div>
-    <div><div class="nome">${esc(a.cliente_nome)}</div><div class="proc">${esc(a.procedimento)}${a.medida ? ` — ${esc(a.medida)}` : ''} · ${dinheiro(a.preco)}</div></div>
+    <div><div class="nome">${esc(a.cliente_nome)}</div><div class="proc">${esc(a.procedimento)}${a.medida ? ` — ${esc(a.medida)}` : ''} · ${a.preco > 0 ? dinheiro(a.preco) : 'valor após avaliação'}</div></div>
     <div class="acoes"><button class="receber" data-receber-cx="${a.id}">💰 Receber</button></div></div>`).join('')
     : '<div class="vazio">Ninguém devendo. 🌿</div>';
   $('#cxMovs').innerHTML = r.movimentos.length ? r.movimentos.map((m) => `
