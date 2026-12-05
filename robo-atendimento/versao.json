@@ -1,7 +1,7 @@
 {
- "versao": "2.1.8",
+ "versao": "2.1.9",
  "minimoInstalador": "1.8.0",
- "notas": "Zera os testes (agendamentos, caixa e conversas) mantendo os produtos; pausa de quando a dona responde na mão agora é de 3 horas.",
+ "notas": "Nova aba Fichas: ficha do paciente com dados, alergias, prescrições, recomendações e anotações, busca por nome ou telefone, impressão e botão Ficha na agenda.",
  "arquivos": [
   {
    "c": "src/agenda.js",
@@ -32,6 +32,10 @@
    "sha": "07df981c49fc7931d3646a4793c843147b51353c1fa088fc647540ca336b5cc4"
   },
   {
+   "c": "src/fichas.js",
+   "sha": "51b8ebe15bc61170227d40934f551ad78ed910739227930fac5aff37659eebae"
+  },
+  {
    "c": "src/ia.js",
    "sha": "7daa3e87c1491ac09c19059ebb5878b21ee4573bbb54ff6041e9e6583c71b34a"
   },
@@ -41,7 +45,7 @@
   },
   {
    "c": "src/painel.js",
-   "sha": "f9abd1fda2f981c4bb8039191199fd736773fd341d42bbd5e3dd30908c57b301"
+   "sha": "798e8668cc77910d6dc238d9ba6c3eae9dfe462113ab294722da604eb316d8cf"
   },
   {
    "c": "src/redefinir-senha.js",
@@ -65,11 +69,11 @@
   },
   {
    "c": "public/app.js",
-   "sha": "ac238412c414b4bd95cceffe82917067f39ac1aacf403b04ad9787da1a7d425f"
+   "sha": "263f5cadfea3f94a406fe8c7233af7d3866a76652c5f3b77cfa68964bc33ace0"
   },
   {
    "c": "public/estilo.css",
-   "sha": "0df5c371d8b48e9ffe35765006345ed7aa5d82cd0a4c2b25edd5c7dc757056c6"
+   "sha": "796c7f08902f29c6b7fa0083a09e4d292b4c31ac3d357562a12d797c15de9f41"
   },
   {
    "c": "public/icone.svg",
@@ -77,7 +81,7 @@
   },
   {
    "c": "public/index.html",
-   "sha": "c195fc5024b0464ab69500b461de869cd43713e0bab81736da8fa976b3756355"
+   "sha": "7b0ba0a0efc03489b93dba1623668d7d54d8f5bc37bcd4ead34575ab7113bfe5"
   },
   {
    "c": "public/manifest.json",
