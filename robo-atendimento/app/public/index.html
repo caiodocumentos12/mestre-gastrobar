@@ -135,6 +135,54 @@
         </details>
       </section>
 
+      <!-- FICHAS DOS PACIENTES -->
+      <section id="abaFichas" class="aba oculto">
+        <div id="fichasLista">
+          <h2>Fichas dos pacientes</h2>
+          <div class="fichas-topo">
+            <input id="buscaFicha" type="search" placeholder="🔎 Buscar por nome ou telefone">
+            <button type="button" id="novaFicha" class="botao-forte">+ Nova ficha</button>
+          </div>
+          <div id="listaFichas" class="lista"></div>
+        </div>
+
+        <div id="fichaAberta" class="oculto">
+          <button type="button" id="voltarFichas" class="botao-leve voltar">◀ Voltar para a lista</button>
+          <form id="formPaciente" class="formulario">
+            <h3>Dados do paciente</h3>
+            <input type="hidden" id="pacId">
+            <label>Nome completo<input id="pacNome" required></label>
+            <div class="linha2">
+              <label>Telefone / WhatsApp<input id="pacTel" inputmode="tel"></label>
+              <label>Data de nascimento<input id="pacNasc" type="date"></label>
+            </div>
+            <label>Endereço<input id="pacEnd"></label>
+            <label>⚠️ Alergias e cuidados<textarea id="pacAlerg" rows="2" placeholder="Ex.: alergia a lidocaína, gestante, hipertensa..."></textarea></label>
+            <label>Observações gerais<textarea id="pacObs" rows="2"></textarea></label>
+            <div class="acoes-ficha">
+              <button type="submit">Salvar dados</button>
+              <button type="button" id="imprimirFicha" class="secundario">🖨️ Imprimir ficha</button>
+              <button type="button" id="apagarFicha" class="perigo">Apagar ficha</button>
+            </div>
+          </form>
+
+          <form id="formRegistro" class="formulario">
+            <h3>Nova prescrição / anotação</h3>
+            <div class="linha2">
+              <label>Tipo<select id="regTipo"></select></label>
+              <label>Data<input id="regData" type="date"></label>
+            </div>
+            <label>O que foi feito / recomendado<textarea id="regTexto" rows="4" placeholder="Ex.: Recomendei protetor solar FPS 50 de 3 em 3 horas e ácido hialurônico à noite."></textarea></label>
+            <button type="submit">Salvar na ficha</button>
+          </form>
+
+          <div class="formulario">
+            <h3>Histórico</h3>
+            <div id="historicoFicha" class="historico"></div>
+          </div>
+        </div>
+      </section>
+
       <!-- CAIXA -->
       <section id="abaCaixa" class="aba oculto">
         <h2>Caixa</h2>
@@ -252,6 +300,7 @@
       <button data-aba="abaAgenda" class="ativo">📅<span>Agenda</span></button>
       <button data-aba="abaNovo">➕<span>Novo</span></button>
       <button data-aba="abaCaixa">💰<span>Caixa</span></button>
+      <button data-aba="abaFichas">📋<span>Fichas</span></button>
       <button data-aba="abaHorarios">🕐<span>Horários</span></button>
       <button data-aba="abaTeste">💬<span>Testar</span></button>
       <button data-aba="abaAjustes">⚙️<span>Ajustes</span></button>

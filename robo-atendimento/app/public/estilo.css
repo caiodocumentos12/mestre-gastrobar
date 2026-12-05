@@ -244,3 +244,20 @@ textarea { font: inherit; width: 100%; padding: 10px 12px; border: 1px solid var
 .grade-dia .jan.fora { background: #f1f0ee; color: #9a948c; border-color: #e3e0db; }
 .legenda .q.agend { background: #3b5bdb; } .legenda .q.fora { background: #f1f0ee; border: 1px solid #ddd; }
 .dia-topo button { width: auto; min-width: 44px; padding: 8px 12px; background: #fff; color: #5a1e2e; border: 1px solid #e3d6c0; }
+
+/* fichas */
+.fichas-topo { display: flex; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
+.fichas-topo input { flex: 1; min-width: 200px; }
+.fichas-topo button { width: auto; }
+.ficha-item { cursor: pointer; }
+.voltar { width: auto; margin-bottom: 10px; }
+.acoes-ficha { display: flex; gap: 8px; flex-wrap: wrap; }
+.acoes-ficha button { width: auto; }
+.historico .reg { border-left: 4px solid #c9a227; background: #fffdf7; border-radius: 8px; padding: 8px 10px; margin-bottom: 8px; }
+.historico .reg.prescricao { border-color: #7c3aed; } .historico .reg.recomendacao { border-color: #0e9f6e; }
+.historico .reg.procedimento { border-color: #d97706; } .historico .reg.agenda { border-color: #3b5bdb; background: #f5f7ff; }
+.reg-topo { display: flex; align-items: center; gap: 8px; font-size: .92em; }
+.reg-topo span { color: #8a7a6a; margin-left: auto; }
+.reg-texto { margin-top: 4px; white-space: normal; }
+.historico button.tirar-reg { width: 28px; height: 28px; padding: 0; background: #fff5f5; color: #a33; border: 1px solid #e3c4c4; border-radius: 6px; }
+.acoes .btn-ficha { background: #fbf4e0; color: #5a1e2e; }

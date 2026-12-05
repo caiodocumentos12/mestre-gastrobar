@@ -173,12 +173,14 @@ async function carregarAgenda() {
           <div class="proc">${esc(a.procedimento)}${a.medida ? ` — ${esc(a.medida)}` : ''} · ${a.preco > 0 ? dinheiro(a.preco) : 'valor após avaliação'}${a.origem === 'whatsapp' ? ' · 🤖 robô' : a.origem === 'teste' ? ' · 🧪 teste' : ''}</div>
           ${a.obs ? `<div class="proc">📝 ${esc(a.obs)}</div>` : ''}
         </div>
-        <div class="acoes">${zap}${botoes}</div>
+        <div class="acoes"><button type="button" class="btn-ficha" data-ficha-ag="${a.id}">📋 Ficha</button>${zap}${botoes}</div>
       </div>`);
   }
 }
 
 $('#listaAgenda').addEventListener('click', async (e) => {
+  const bf = e.target.closest('[data-ficha-ag]');
+  if (bf) { const ag = agendaAtual.find((x) => x.id === Number(bf.dataset.fichaAg)); if (ag) abrirFichaDoCliente(ag.cliente_nome, ag.cliente_tel); return; }
   const rb = e.target.closest('[data-receber]');
   if (rb) { const ag = agendaAtual.find((x) => x.id === Number(rb.dataset.receber)); if (ag) abrirReceber(ag); return; }
   const b = e.target.closest('button[data-st]'); if (!b) return;
@@ -207,6 +209,7 @@ $$('.menu-baixo button').forEach((b) => b.addEventListener('click', () => {
   if (b.dataset.aba === 'abaAgenda') carregarAgenda();
   if (b.dataset.aba === 'abaCaixa') { carregarCaixa(); carregarListaProdutos(); }
   if (b.dataset.aba === 'abaHorarios') carregarDia();
+  if (b.dataset.aba === 'abaFichas') mostrarLista();
   window.scrollTo(0, 0);
 }));
 
@@ -566,6 +569,93 @@ $('#formLanc').addEventListener('submit', async (e) => {
     $('#formLanc').reset(); $('#formLanc').classList.add('oculto'); carregarCaixa();
   } catch (err) { avisar(err.message, 'cancelado'); }
 });
+
+// ---------------- Fichas dos pacientes ----------------
+let tiposFicha = {}; let fichaAtual = null; let buscaTimer = null;
+const dataBr = (d) => (d ? d.split('-').reverse().join('/') : '');
+async function carregarFichas() {
+  try {
+    const r = await api(`/api/pacientes?q=${encodeURIComponent($('#buscaFicha').value)}`);
+    tiposFicha = r.tipos;
+    $('#listaFichas').innerHTML = r.lista.length ? r.lista.map((p) => `
+      <div class="item ficha-item" data-ficha="${p.id}">
+        <div class="hora">📋</div>
+        <div><div class="nome">${esc(p.nome)}</div>
+          <div class="proc">${p.telefone ? esc(p.telefone) + ' · ' : ''}${p.qtd} registro(s)${p.ultimo ? ' · último em ' + dataBr(p.ultimo) : ''}</div></div>
+        <div class="acoes"><button type="button">Abrir</button></div>
+      </div>`).join('') : `<p class="vazio">${$('#buscaFicha').value ? 'Nenhuma ficha encontrada.' : 'Nenhuma ficha ainda. Toque em "+ Nova ficha".'}</p>`;
+  } catch (err) { avisar(err.message, 'cancelado'); }
+}
+function mostrarLista() { $('#fichaAberta').classList.add('oculto'); $('#fichasLista').classList.remove('oculto'); fichaAtual = null; carregarFichas(); }
+async function abrirFichaPaciente(id) {
+  try {
+    const f = await api(`/api/pacientes/${id}`); fichaAtual = f; tiposFicha = f.tipos;
+    $('#fichasLista').classList.add('oculto'); $('#fichaAberta').classList.remove('oculto');
+    $('#pacId').value = f.id; $('#pacNome').value = f.nome || ''; $('#pacTel').value = f.telefone || ''; $('#pacNasc').value = f.nascimento || '';
+    $('#pacEnd').value = f.endereco || ''; $('#pacAlerg').value = f.alergias || ''; $('#pacObs').value = f.observacoes || '';
+    $('#apagarFicha').classList.remove('oculto'); $('#formRegistro').classList.remove('oculto');
+    $('#regTipo').innerHTML = Object.entries(tiposFicha).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
+    $('#regData').value = hoje(); $('#regTexto').value = '';
+    desenharHistorico(f);
+    window.scrollTo(0, 0);
+  } catch (err) { avisar(err.message, 'cancelado'); }
+}
+function desenharHistorico(f) {
+  const itens = [
+    ...f.registros.map((r) => ({ data: r.data, html: `<div class="reg ${r.tipo}"><div class="reg-topo"><b>${esc(tiposFicha[r.tipo] || r.tipo)}</b><span>${dataBr(r.data)}</span><button type="button" class="tirar-reg" data-reg="${r.id}" title="Apagar">✕</button></div><div class="reg-texto">${esc(r.texto).replace(/\n/g, '<br>')}</div></div>` })),
+    ...f.atendimentos.map((a) => ({ data: a.data, html: `<div class="reg agenda"><div class="reg-topo"><b>📅 Agenda: ${esc(a.procedimento)}${a.medida ? ' — ' + esc(a.medida) : ''}</b><span>${dataBr(a.data)} ${hm(a.inicio)}</span></div><div class="reg-texto">${SITUACOES[a.status] || a.status}${a.valor_pago ? ' · pago ' + dinheiro(a.valor_pago) : ''}</div></div>` })),
+  ].sort((x, y) => (x.data < y.data ? 1 : x.data > y.data ? -1 : 0));
+  $('#historicoFicha').innerHTML = itens.length ? itens.map((i) => i.html).join('') : '<p class="vazio">Nada registrado ainda.</p>';
+}
+$('#buscaFicha').addEventListener('input', () => { clearTimeout(buscaTimer); buscaTimer = setTimeout(carregarFichas, 250); });
+$('#listaFichas').addEventListener('click', (e) => { const it = e.target.closest('[data-ficha]'); if (it) abrirFichaPaciente(it.dataset.ficha); });
+$('#voltarFichas').addEventListener('click', mostrarLista);
+$('#novaFicha').addEventListener('click', () => {
+  fichaAtual = null; $('#fichasLista').classList.add('oculto'); $('#fichaAberta').classList.remove('oculto');
+  $('#formPaciente').reset(); $('#pacId').value = ''; $('#pacNome').value = $('#buscaFicha').value.replace(/[\d()+-]/g, '').trim();
+  $('#apagarFicha').classList.add('oculto'); $('#formRegistro').classList.add('oculto');
+  $('#historicoFicha').innerHTML = '<p class="vazio">Salve os dados do paciente para começar a registrar.</p>'; $('#pacNome').focus();
+});
+$('#formPaciente').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  try {
+    const r = await api('/api/pacientes', { method: 'POST', body: { id: $('#pacId').value || null, nome: $('#pacNome').value, telefone: $('#pacTel').value, nascimento: $('#pacNasc').value, endereco: $('#pacEnd').value, alergias: $('#pacAlerg').value, observacoes: $('#pacObs').value } });
+    avisar('Ficha salva ✅', 'novo'); abrirFichaPaciente(r.id);
+  } catch (err) { avisar(err.message, 'cancelado'); }
+});
+$('#formRegistro').addEventListener('submit', async (e) => {
+  e.preventDefault(); if (!fichaAtual) return;
+  try {
+    await api(`/api/pacientes/${fichaAtual.id}/registros`, { method: 'POST', body: { tipo: $('#regTipo').value, data: $('#regData').value, texto: $('#regTexto').value } });
+    avisar('Salvo na ficha ✅', 'novo'); abrirFichaPaciente(fichaAtual.id);
+  } catch (err) { avisar(err.message, 'cancelado'); }
+});
+$('#historicoFicha').addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-reg]'); if (!b || !confirm('Apagar este registro da ficha?')) return;
+  try { await api(`/api/registros/${b.dataset.reg}`, { method: 'DELETE' }); abrirFichaPaciente(fichaAtual.id); } catch (err) { avisar(err.message, 'cancelado'); }
+});
+$('#apagarFicha').addEventListener('click', async () => {
+  if (!fichaAtual || !confirm(`Apagar a ficha de ${fichaAtual.nome} e todo o histórico dela? Não dá para desfazer.`)) return;
+  try { await api(`/api/pacientes/${fichaAtual.id}`, { method: 'DELETE' }); avisar('Ficha apagada.'); mostrarLista(); } catch (err) { avisar(err.message, 'cancelado'); }
+});
+$('#imprimirFicha').addEventListener('click', () => {
+  if (!fichaAtual) return;
+  const f = fichaAtual; const w = window.open('', '_blank');
+  const linhas = f.registros.map((r) => `<div class="r"><b>${esc(tiposFicha[r.tipo] || r.tipo)}</b> — ${dataBr(r.data)}<br>${esc(r.texto).replace(/\n/g, '<br>')}</div>`).join('');
+  w.document.write(`<html><head><title>Ficha — ${esc(f.nome)}</title><style>body{font-family:Arial,sans-serif;padding:24px;color:#222}h1{font-size:20px;margin:0}h2{font-size:15px;margin-top:20px;border-bottom:1px solid #ccc}.r{margin:10px 0;padding:8px;border-left:3px solid #c9a227}small{color:#666}</style></head><body>
+    <h1>${esc(config.empresa || '')}</h1><small>Ficha do paciente — impressa em ${new Date().toLocaleDateString('pt-BR')}</small>
+    <h2>${esc(f.nome)}</h2><p>${f.telefone ? 'Telefone: ' + esc(f.telefone) + '<br>' : ''}${f.nascimento ? 'Nascimento: ' + dataBr(f.nascimento) + '<br>' : ''}${f.endereco ? 'Endereço: ' + esc(f.endereco) + '<br>' : ''}${f.alergias ? '<b>Alergias e cuidados:</b> ' + esc(f.alergias) + '<br>' : ''}${f.observacoes ? 'Observações: ' + esc(f.observacoes) : ''}</p>
+    <h2>Prescrições e anotações</h2>${linhas || '<p>Nada registrado.</p>'}<script>window.print()<\/script></body></html>`);
+  w.document.close();
+});
+async function abrirFichaDoCliente(nome, telefone) {
+  try {
+    const r = await api('/api/pacientes/do-cliente', { method: 'POST', body: { nome, telefone } });
+    $$('.menu-baixo button').forEach((x) => x.classList.toggle('ativo', x.dataset.aba === 'abaFichas'));
+    $$('.aba').forEach((x) => x.classList.toggle('oculto', x.id !== 'abaFichas'));
+    abrirFichaPaciente(r.id);
+  } catch (err) { avisar(err.message, 'cancelado'); }
+}
 
 // ---------------- Horários de UM dia ----------------
 async function carregarDia() {
