@@ -570,6 +570,29 @@ $('#formLanc').addEventListener('submit', async (e) => {
   } catch (err) { avisar(err.message, 'cancelado'); }
 });
 
+// ---------------- Levar os dados para o servidor ----------------
+$('#exportarDados').addEventListener('click', async () => {
+  try {
+    const r = await fetch('/api/dados/exportar', { headers: { Authorization: `Bearer ${token}` } });
+    if (!r.ok) throw new Error('Não consegui baixar os dados.');
+    const url = URL.createObjectURL(await r.blob());
+    const a = document.createElement('a'); a.href = url; a.download = `dados-robo-${hoje()}.db`; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+    avisar('Arquivo baixado ✅ Guarde ele para carregar no servidor.', 'novo');
+  } catch (err) { avisar(err.message, 'cancelado'); }
+});
+$('#importarDados').addEventListener('change', async (e) => {
+  const arq = e.target.files[0]; e.target.value = ''; if (!arq) return;
+  if (!confirm(`Carregar os dados do arquivo "${arq.name}"? Tudo que está neste painel agora será trocado pelos dados do arquivo (fica uma cópia de segurança).`)) return;
+  try {
+    const r = await fetch('/api/dados/importar', { method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/octet-stream' }, body: arq });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(d.erro || 'Não consegui carregar.');
+    alert('Dados carregados! ✅ O painel vai recarregar. Se pedir, entre com a senha que você usava no outro computador.');
+    localStorage.removeItem('token_painel'); location.reload();
+  } catch (err) { avisar(err.message, 'cancelado'); }
+});
+
 // ---------------- Fichas dos pacientes ----------------
 let tiposFicha = {}; let fichaAtual = null; let buscaTimer = null;
 const dataBr = (d) => (d ? d.split('-').reverse().join('/') : '');
