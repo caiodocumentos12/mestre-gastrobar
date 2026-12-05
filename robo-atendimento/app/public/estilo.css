@@ -228,3 +228,19 @@ textarea { font: inherit; width: 100%; padding: 10px 12px; border: 1px solid var
 .proc-linha .pAval { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; font-size: .92em; color: #5a1e2e; margin: 2px 0 4px; cursor: pointer; }
 .proc-linha .pAval input { width: 20px; height: 20px; }
 .proc-linha .pAval small { color: #8a7a6a; }
+
+/* grade de um dia */
+.dia-caixa { margin-bottom: 18px; }
+.dia-topo { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+.dia-topo input[type=date] { width: auto; }
+.dia-topo #diaNome { text-transform: capitalize; color: #5a1e2e; }
+.grade-dia { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; }
+.grade-dia .jan { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 4px; border-radius: 10px; border: 1px solid transparent; cursor: pointer; font-size: .85em; width: auto; }
+.grade-dia .jan b { font-size: 1.05em; }
+.grade-dia .jan span { font-size: .8em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+.grade-dia .jan.livre { background: #d8f3e6; color: #1d6b48; border-color: #a9e2c6; }
+.grade-dia .jan.fechado { background: #e5484d; color: #fff; }
+.grade-dia .jan.agendado { background: #3b5bdb; color: #fff; cursor: not-allowed; }
+.grade-dia .jan.fora { background: #f1f0ee; color: #9a948c; border-color: #e3e0db; }
+.legenda .q.agend { background: #3b5bdb; } .legenda .q.fora { background: #f1f0ee; border: 1px solid #ddd; }
+.dia-topo button { width: auto; min-width: 44px; padding: 8px 12px; background: #fff; color: #5a1e2e; border: 1px solid #e3d6c0; }

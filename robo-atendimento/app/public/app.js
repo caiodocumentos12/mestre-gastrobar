@@ -94,7 +94,7 @@ async function abrirApp() {
   $('#tituloTopo').textContent = config.empresa;
   preencherProcedimentos();
   $('#novoData').value = hoje(); $('#bloqData').value = hoje();
-  carregarAgenda(); atualizarStatus(); carregarBloqueios(); preencherAjustes(); montarGrade(); carregarInfoApp();
+  carregarAgenda(); atualizarStatus(); carregarBloqueios(); preencherAjustes(); montarGrade(); carregarDia(); carregarInfoApp();
   const ev = await api('/api/eventos'); ultimoEvento = ev.ultimo;
   setInterval(atualizarStatus, 5000);
   setInterval(verificarEventos, 10000);
@@ -206,6 +206,7 @@ $$('.menu-baixo button').forEach((b) => b.addEventListener('click', () => {
   $$('.aba').forEach((s) => s.classList.toggle('oculto', s.id !== b.dataset.aba));
   if (b.dataset.aba === 'abaAgenda') carregarAgenda();
   if (b.dataset.aba === 'abaCaixa') { carregarCaixa(); carregarListaProdutos(); }
+  if (b.dataset.aba === 'abaHorarios') carregarDia();
   window.scrollTo(0, 0);
 }));
 
@@ -564,6 +565,30 @@ $('#formLanc').addEventListener('submit', async (e) => {
     avisar(tipoLanc === 'entrada' ? 'Entrada lançada ✅' : 'Despesa lançada ✅', 'novo');
     $('#formLanc').reset(); $('#formLanc').classList.add('oculto'); carregarCaixa();
   } catch (err) { avisar(err.message, 'cancelado'); }
+});
+
+// ---------------- Horários de UM dia ----------------
+async function carregarDia() {
+  const d = $('#diaData').value || hoje(); $('#diaData').value = d;
+  try {
+    const g = await api(`/api/dia/${d}`);
+    const dt = new Date(`${d}T12:00:00`);
+    $('#diaNome').textContent = dt.toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: '2-digit' });
+    const rot = { livre: 'Livre', fechado: 'Fechado', agendado: 'Marcado', fora: '' };
+    $('#gradeDia').innerHTML = g.slots.map((x) => `<button type="button" class="jan ${x.estado}" data-t="${x.t}" title="${x.cliente ? esc(x.cliente) : rot[x.estado] || 'Fora do horário — toque para abrir só nesse dia'}">
+      <b>${x.hora}</b><span>${x.cliente ? esc(x.cliente.split(' — ')[0]) : rot[x.estado]}</span></button>`).join('');
+  } catch (err) { avisar(err.message, 'cancelado'); }
+}
+$('#diaData').addEventListener('change', carregarDia);
+const mudarDia = (n) => { const d = new Date(`${$('#diaData').value || hoje()}T12:00:00`); d.setDate(d.getDate() + n); $('#diaData').value = d.toISOString().slice(0, 10); carregarDia(); };
+$('#diaAnt').addEventListener('click', () => mudarDia(-1));
+$('#diaProx').addEventListener('click', () => mudarDia(1));
+$('#gradeDia').addEventListener('click', async (e) => {
+  const b = e.target.closest('.jan'); if (!b) return;
+  if (b.classList.contains('agendado')) { avisar(`Esse horário já está marcado (${b.title}). Para liberar, cancele na Agenda.`, 'cancelado'); return; }
+  b.disabled = true;
+  try { await api(`/api/dia/${$('#diaData').value}/janela`, { method: 'POST', body: { t: Number(b.dataset.t) } }); await carregarDia(); }
+  catch (err) { avisar(err.message, 'cancelado'); b.disabled = false; }
 });
 
 // ---------------- Horários (grade da semana) ----------------

@@ -95,7 +95,22 @@
       <!-- HORÁRIOS (grade da semana) -->
       <section id="abaHorarios" class="aba oculto">
         <h2>Horários de atendimento</h2>
-        <p class="dica">Toque na janelinha para deixar o horário <b class="txt-verm">vermelho (indisponível)</b>. Toque de novo para liberar. No notebook dá para arrastar o mouse e pintar várias de uma vez. O robô só oferece os horários livres.</p>
+
+        <div class="formulario dia-caixa">
+          <h3>📅 Mudar só um dia</h3>
+          <p class="dica">Escolha a data e toque nas janelinhas. Vale <b>só para esse dia</b> — as outras semanas não mudam.</p>
+          <div class="dia-topo">
+            <button type="button" id="diaAnt" class="botao-leve" title="Dia anterior">◀</button>
+            <input type="date" id="diaData">
+            <button type="button" id="diaProx" class="botao-leve" title="Próximo dia">▶</button>
+            <b id="diaNome"></b>
+          </div>
+          <div class="legenda"><span><i class="q livre"></i> Livre</span><span><i class="q ocup"></i> Fechado nesse dia</span><span><i class="q agend"></i> Já marcado (cliente)</span><span><i class="q fora"></i> Fora do horário (toque para abrir)</span></div>
+          <div id="gradeDia" class="grade-dia"></div>
+        </div>
+
+        <h3>🗓️ Horário padrão da semana</h3>
+        <p class="dica">Toque na janelinha para deixar o horário <b class="txt-verm">vermelho (indisponível)</b>. Toque de novo para liberar. No notebook dá para arrastar o mouse e pintar várias de uma vez. O robô só oferece os horários livres. <b>Atenção: aqui muda todas as semanas.</b> Para mudar só um dia, use o quadro de cima.</p>
         <div class="legenda"><span><i class="q livre"></i> Disponível</span><span><i class="q ocup"></i> Indisponível</span></div>
         <div class="grade-caixa"><table id="grade" class="grade"></table></div>
         <div class="acoes-grade">
