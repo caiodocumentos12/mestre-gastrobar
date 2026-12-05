@@ -112,7 +112,7 @@ async function tratarMensagem(msg) {
   // A atendente respondeu manualmente pelo celular → robô fica quieto nessa conversa
   if (msg.key.fromMe) {
     if (!foiORobo(msg, texto) && !conversaComigoMesmo) {
-      salvarContato(jid, { estado: null, pausado_ate: Date.now() + (cfg.pausa_atendente_horas || 4) * 3600000 });
+      salvarContato(jid, { estado: null, pausado_ate: Date.now() + (cfg.pausa_atendente_horas || 3) * 3600000 });
     }
     return;
   }

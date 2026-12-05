@@ -109,6 +109,31 @@ if (!db.prepare("SELECT valor FROM config WHERE chave='sob_avaliacao_v1'").get()
   db.prepare("INSERT INTO config(chave,valor) VALUES('sob_avaliacao_v1','true') ON CONFLICT(chave) DO NOTHING").run();
 }
 
+// ---------- 2.1.8: pausa de quando a dona responde na mão passa para 3 horas ----------
+if (!db.prepare("SELECT valor FROM config WHERE chave='pausa3h_v1'").get()) {
+  const l = db.prepare("SELECT valor FROM config WHERE chave='geral'").get();
+  if (l) { const g = JSON.parse(l.valor); if (g.pausa_atendente_horas === undefined || Number(g.pausa_atendente_horas) === 4) { g.pausa_atendente_horas = 3; db.prepare("UPDATE config SET valor=? WHERE chave='geral'").run(JSON.stringify(g)); } }
+  db.prepare("INSERT INTO config(chave,valor) VALUES('pausa3h_v1','true') ON CONFLICT(chave) DO NOTHING").run();
+}
+
+// ---------- 2.1.8: zera os TESTES para começar a usar de verdade (uma vez só, e só até 06/12/2026) ----------
+// Apaga agendamentos, caixa, conversas e avisos. NÃO mexe em produtos, procedimentos, horários, senha nem WhatsApp.
+if (!db.prepare("SELECT valor FROM config WHERE chave='zerar_testes_v1'").get()) {
+  if (new Date() < new Date(2026, 11, 7)) {
+    try {
+      const pasta = path.join(pastaDados, 'copias-de-seguranca'); fs.mkdirSync(pasta, { recursive: true });
+      fs.writeFileSync(path.join(pasta, 'antes-de-zerar-testes.db'), Buffer.from(db.db.export()));
+    } catch (e) { console.log('Cópia antes de zerar:', e.message); }
+    // devolve ao estoque o que saiu nas vendas de teste
+    for (const r of db.prepare('SELECT produto_id, SUM(qtd) q FROM caixa WHERE produto_id IS NOT NULL AND qtd IS NOT NULL GROUP BY produto_id').all()) {
+      db.prepare('UPDATE produtos SET estoque = estoque + ? WHERE id=?').run(r.q, r.produto_id);
+    }
+    db.exec('DELETE FROM caixa; DELETE FROM agendamentos; DELETE FROM contatos; DELETE FROM eventos;');
+    console.log('Testes zerados: agendamentos, caixa, conversas e avisos apagados (produtos mantidos).');
+  }
+  db.prepare("INSERT INTO config(chave,valor) VALUES('zerar_testes_v1','true') ON CONFLICT(chave) DO NOTHING").run();
+}
+
 export function lerConfig() {
   const linha = db.prepare("SELECT valor FROM config WHERE chave='geral'").get();
   const salva = linha ? JSON.parse(linha.valor) : {};
