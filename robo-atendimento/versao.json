@@ -1,7 +1,7 @@
 {
- "versao": "2.1.5",
+ "versao": "2.1.6",
  "minimoInstalador": "1.8.0",
- "notas": "Corrige o robô ficando mudo depois de mandar aviso pelo painel (cancelamento, lembrete, horário marcado).",
+ "notas": "Caixinha 'Valor só após avaliação' nos procedimentos personalizados; o robô pergunta o valor para a dona na hora do pagamento.",
  "arquivos": [
   {
    "c": "src/agenda.js",
@@ -9,7 +9,7 @@
   },
   {
    "c": "src/atendimento.js",
-   "sha": "a0f5e407ab487843fd58569b87361e0187a0204756a84096e87138802527fb06"
+   "sha": "69c6fd502ae4d430b18411d3a6081699fb4a121f557f220b01b88263b2a1f140"
   },
   {
    "c": "src/atualizador.js",
@@ -25,7 +25,7 @@
   },
   {
    "c": "src/db.js",
-   "sha": "a277cbdc070d9cfd42d5fe93a171742c8d8684f98dc7b6c9972a4a603d5fec8d"
+   "sha": "ba7d0d5fb9f28401321ca786b88e0bc8e0b56295cb43fe4a10783524fc008738"
   },
   {
    "c": "src/entender.js",
@@ -65,11 +65,11 @@
   },
   {
    "c": "public/app.js",
-   "sha": "cccad92df8a344e4bb61c1bb903c8da57042224c71e86cec20231a7163aaffde"
+   "sha": "b03ee9b41a60f41f3a8a51bfb6b41c883a4bf9ec328a2a53a981be7cd9601e74"
   },
   {
    "c": "public/estilo.css",
-   "sha": "cc29bcafb591bcd6984a50bae7aad7c275f0633342c6664ecdac2501320d03e6"
+   "sha": "43e121bd8409fee3c7e2f0953edc4634f6c6764c56290a47a46ac7602fe7ebf2"
   },
   {
    "c": "public/icone.svg",
@@ -85,7 +85,7 @@
   },
   {
    "c": "config.padrao.json",
-   "sha": "259949f65548153f4eff811aeea8982e46fc19937250ac64a13553323c7b2cd8"
+   "sha": "9d030ed995583eee3de590c3b4a0cadd453a92d071658050c211d44ebaf31662"
   }
  ]
 }
