@@ -14,7 +14,7 @@
   "perguntar_presenca": true,
   "avisar_cliente_falta": true,
   "resumo_diario_hora": "07:00",
-  "pausa_atendente_horas": 4,
+  "pausa_atendente_horas": 3,
   "pausa_outros_horas": 24,
   "horarios": {
     "0": [],
