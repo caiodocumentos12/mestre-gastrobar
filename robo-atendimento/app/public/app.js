@@ -1,0 +1,651 @@
+// Painel — Angelu's Sistemas
+const $ = (s) => document.querySelector(s);
+const $$ = (s) => document.querySelectorAll(s);
+const DIAS = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
+const SITUACOES = { marcado: 'Marcado', confirmado: 'Confirmado', cancelado: 'Cancelado', concluido: 'Atendido', faltou: 'Faltou' };
+
+let token = localStorage.getItem('token_painel') || '';
+let config = null;
+let diaAtual = hoje();
+let modoSemana = false;
+let ultimoEvento = 0;
+let agendaAtual = [];
+const FORMAS = { pix: 'Pix', dinheiro: 'Dinheiro', debito: 'Débito', credito: 'Crédito' };
+
+function hoje() { const d = new Date(); return fmt(d); }
+function fmt(d) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
+function somar(s, n) { const [a, m, d] = s.split('-').map(Number); const x = new Date(a, m - 1, d); x.setDate(x.getDate() + n); return fmt(x); }
+function bonita(s) { const [a, m, d] = s.split('-').map(Number); const x = new Date(a, m - 1, d); const dia = DIAS[x.getDay()]; return `${dia[0].toUpperCase() + dia.slice(1)}, ${String(d).padStart(2, '0')}/${String(m).padStart(2, '0')}`; }
+const dinheiro = (v) => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+async function api(caminho, opcoes = {}) {
+  const r = await fetch(caminho, {
+    ...opcoes,
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+    body: opcoes.body ? JSON.stringify(opcoes.body) : undefined,
+  });
+  const dados = await r.json().catch(() => ({}));
+  if (r.status === 401 && !caminho.includes('login')) { sair(); throw new Error(dados.erro || 'Faça login novamente.'); }
+  if (!r.ok) throw new Error(dados.erro || 'Algo deu errado.');
+  return dados;
+}
+
+function avisar(texto, tipo = '') {
+  const el = document.createElement('div');
+  el.className = `aviso ${tipo}`; el.textContent = texto;
+  $('#avisos').appendChild(el);
+  setTimeout(() => el.remove(), 6000);
+}
+
+function bip() {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    [0, 0.18].forEach((t) => {
+      const o = ctx.createOscillator(); const g = ctx.createGain();
+      o.frequency.value = 880; o.connect(g); g.connect(ctx.destination);
+      g.gain.setValueAtTime(0.15, ctx.currentTime + t); o.start(ctx.currentTime + t); o.stop(ctx.currentTime + t + 0.12);
+    });
+  } catch { /* sem som */ }
+}
+
+// ---------------- Entrada ----------------
+let criandoSenha = false;
+async function iniciar() {
+  let info;
+  try { info = await fetch('/api/inicio').then((r) => r.json()); }
+  catch {
+    document.body.innerHTML = '<p style="font-family:sans-serif;padding:40px;text-align:center">Não consegui falar com o robô. Aguarde alguns segundos e a tela vai recarregar…</p>';
+    setTimeout(() => location.reload(), 3000);
+    return;
+  }
+  $('#nomeEmpresa').textContent = info.empresa;
+  document.title = `Agenda — ${info.empresa}`;
+  if (token) { try { await api('/api/status'); return abrirApp(); } catch { /* pede login */ } }
+  criandoSenha = !info.temSenha;
+  $('#telaEntrada').classList.remove('oculto');
+  if (criandoSenha) {
+    $('#textoEntrada').textContent = 'Primeiro acesso: crie a senha do painel';
+    $('#senha2').classList.remove('oculto'); $('#senha2').required = true;
+    $('#botaoEntrar').textContent = 'Criar senha e entrar';
+  }
+}
+
+$('#formEntrada').addEventListener('submit', async (e) => {
+  e.preventDefault(); $('#erroEntrada').textContent = '';
+  const senha = $('#senha').value;
+  try {
+    let r;
+    if (criandoSenha) {
+      if (senha !== $('#senha2').value) throw new Error('As senhas não são iguais.');
+      r = await api('/api/senha/criar', { method: 'POST', body: { senha } });
+    } else r = await api('/api/login', { method: 'POST', body: { senha } });
+    token = r.token; localStorage.setItem('token_painel', token);
+    $('#telaEntrada').classList.add('oculto');
+    abrirApp();
+  } catch (err) { $('#erroEntrada').textContent = err.message; }
+});
+
+function sair() { localStorage.removeItem('token_painel'); token = ''; location.reload(); }
+
+async function abrirApp() {
+  $('#app').classList.remove('oculto');
+  config = await api('/api/config');
+  $('#tituloTopo').textContent = config.empresa;
+  preencherProcedimentos();
+  $('#novoData').value = hoje(); $('#bloqData').value = hoje();
+  carregarAgenda(); atualizarStatus(); carregarBloqueios(); preencherAjustes(); montarGrade(); carregarInfoApp();
+  const ev = await api('/api/eventos'); ultimoEvento = ev.ultimo;
+  setInterval(atualizarStatus, 5000);
+  setInterval(verificarEventos, 10000);
+}
+
+// ---------------- Situação do WhatsApp ----------------
+async function atualizarStatus() {
+  try {
+    const s = await api('/api/status');
+    const el = $('#situacao');
+    el.textContent = s.conectado ? `WhatsApp conectado${s.robo_ligado ? '' : ' · robô pausado'}` : (s.qr ? 'WhatsApp aguardando conexão' : 'Conectando ao WhatsApp…');
+    el.classList.toggle('ok', s.conectado);
+    $('#roboLigado').checked = s.robo_ligado;
+    $('#avisoQr').classList.toggle('oculto', s.conectado);
+    $('#imagemQr').classList.toggle('oculto', !s.qr);
+    if (s.qr) $('#imagemQr').src = s.qr;
+  } catch { /* tenta de novo */ }
+}
+$('#roboLigado').addEventListener('change', async (e) => {
+  await api('/api/robo', { method: 'POST', body: { ligado: e.target.checked } });
+  avisar(e.target.checked ? 'Robô ligado: ele volta a responder os clientes.' : 'Robô pausado: ninguém vai receber resposta automática.');
+  atualizarStatus();
+});
+
+async function verificarEventos() {
+  try {
+    const r = await api(`/api/eventos?desde=${ultimoEvento}`);
+    ultimoEvento = r.ultimo;
+    for (const ev of r.eventos) {
+      if (ev.tipo === 'whatsapp') continue;
+      avisar(ev.texto, ev.tipo); bip();
+    }
+    if (r.eventos.length) carregarAgenda();
+  } catch { /* tenta de novo */ }
+}
+
+// ---------------- Agenda ----------------
+let pedidoAgenda = 0;
+async function carregarAgenda() {
+  const meuPedido = ++pedidoAgenda;
+  const de = diaAtual; const ate = modoSemana ? somar(diaAtual, 6) : diaAtual;
+  $('#diaEscolhido').value = diaAtual;
+  $('#diaTitulo').textContent = modoSemana ? `${bonita(de)} a ${bonita(ate).toLowerCase()}` : (diaAtual === hoje() ? `Hoje · ${bonita(de)}` : bonita(de));
+  $$('.atalhos button').forEach((b) => b.classList.toggle('ativo',
+    (b.dataset.atalho === 'semana' && modoSemana) || (!modoSemana && b.dataset.atalho === 'hoje' && diaAtual === hoje()) ||
+    (!modoSemana && b.dataset.atalho === 'amanha' && diaAtual === somar(hoje(), 1))));
+
+  const lista = await api(`/api/agenda?de=${de}&ate=${ate}`);
+  if (meuPedido !== pedidoAgenda) return; // chegou uma resposta antiga, ignora
+  agendaAtual = lista;
+  const ativos = lista.filter((a) => a.status !== 'cancelado');
+  const total = ativos.reduce((s, a) => s + (a.preco || 0), 0);
+  $('#resumoDia').textContent = ativos.length ? `${ativos.length} atendimento(s) · previsão ${dinheiro(total)}` : '';
+
+  const caixa = $('#listaAgenda'); caixa.innerHTML = '';
+  if (!lista.length) { caixa.innerHTML = '<div class="vazio">Nenhum agendamento neste período. 🌿</div>'; return; }
+  let diaAnterior = null;
+  for (const a of lista) {
+    if (modoSemana && a.data !== diaAnterior) {
+      diaAnterior = a.data;
+      caixa.insertAdjacentHTML('beforeend', `<div class="cabeca-dia">${bonita(a.data)}</div>`);
+    }
+    const zap = a.cliente_tel ? `<a class="zap" href="https://wa.me/${esc(a.cliente_tel)}" target="_blank">WhatsApp</a>` : '';
+    const pagoTxt = a.pago ? `<span class="selo pago">Pago ${dinheiro(a.valor_pago)} · ${FORMAS[a.forma_pagamento] || ''}</span>` : '';
+    const receber = !a.pago && a.status !== 'cancelado' && a.status !== 'faltou' ? `<button class="receber" data-receber="${a.id}">💰 Receber</button>` : '';
+    const botoes = a.status === 'cancelado' ? '' : `${receber}
+      ${a.status !== 'confirmado' ? `<button data-st="confirmado" data-id="${a.id}">Confirmar</button>` : ''}
+      <button data-st="concluido" data-id="${a.id}">Atendido</button>
+      <button data-st="faltou" data-id="${a.id}">Faltou</button>
+      <button class="cancelar" data-st="cancelado" data-id="${a.id}">Cancelar</button>`;
+    caixa.insertAdjacentHTML('beforeend', `
+      <div class="item ${a.status} ${a.origem === 'teste' ? 'teste' : ''}">
+        <div class="hora">${a.hora}<small>até ${a.hora_fim}</small></div>
+        <div>
+          <div class="nome">${esc(a.cliente_nome)} <span class="selo ${a.status}">${SITUACOES[a.status] || a.status}</span>${pagoTxt}</div>
+          <div class="proc">${esc(a.procedimento)}${a.medida ? ` — ${esc(a.medida)}` : ''} · ${dinheiro(a.preco)}${a.origem === 'whatsapp' ? ' · 🤖 robô' : a.origem === 'teste' ? ' · 🧪 teste' : ''}</div>
+          ${a.obs ? `<div class="proc">📝 ${esc(a.obs)}</div>` : ''}
+        </div>
+        <div class="acoes">${zap}${botoes}</div>
+      </div>`);
+  }
+}
+
+$('#listaAgenda').addEventListener('click', async (e) => {
+  const rb = e.target.closest('[data-receber]');
+  if (rb) { const ag = agendaAtual.find((x) => x.id === Number(rb.dataset.receber)); if (ag) abrirReceber(ag); return; }
+  const b = e.target.closest('button[data-st]'); if (!b) return;
+  const status = b.dataset.st; let avisarCliente = false;
+  if (status === 'cancelado') {
+    if (!confirm('Cancelar este agendamento?')) return;
+    avisarCliente = confirm('Avisar o cliente pelo WhatsApp sobre o cancelamento?');
+  }
+  try { await api(`/api/agendamentos/${b.dataset.id}/status`, { method: 'POST', body: { status, avisar: avisarCliente } }); carregarAgenda(); }
+  catch (err) { avisar(err.message, 'cancelado'); }
+});
+
+$$('.seta').forEach((b) => b.addEventListener('click', () => { diaAtual = somar(diaAtual, Number(b.dataset.dia) * (modoSemana ? 7 : 1)); carregarAgenda(); }));
+$('#diaEscolhido').addEventListener('change', (e) => { if (e.target.value) { diaAtual = e.target.value; carregarAgenda(); } });
+$$('.atalhos button').forEach((b) => b.addEventListener('click', () => {
+  const a = b.dataset.atalho;
+  if (a === 'semana') { modoSemana = true; diaAtual = hoje(); }
+  else { modoSemana = false; diaAtual = a === 'hoje' ? hoje() : somar(hoje(), 1); }
+  carregarAgenda();
+}));
+
+// ---------------- Abas ----------------
+$$('.menu-baixo button').forEach((b) => b.addEventListener('click', () => {
+  $$('.menu-baixo button').forEach((x) => x.classList.toggle('ativo', x === b));
+  $$('.aba').forEach((s) => s.classList.toggle('oculto', s.id !== b.dataset.aba));
+  if (b.dataset.aba === 'abaAgenda') carregarAgenda();
+  if (b.dataset.aba === 'abaCaixa') { carregarCaixa(); carregarListaProdutos(); }
+  window.scrollTo(0, 0);
+}));
+
+// ---------------- Novo agendamento ----------------
+function preencherProcedimentos() {
+  $('#novoProc').innerHTML = '<option value="">Escolha…</option>' + config.procedimentos.filter((p) => p.ativo !== false)
+    .map((p) => `<option value="${esc(p.nome)}">${esc(p.nome)} (${p.duracao} min)</option>`).join('');
+}
+function medidasNovo() {
+  const p = config.procedimentos.find((x) => x.nome === $('#novoProc').value);
+  const meds = (p && Array.isArray(p.medidas)) ? p.medidas : [];
+  $('#campoMedida').classList.toggle('oculto', !meds.length);
+  $('#novoMedida').innerHTML = meds.map((m) => `<option value="${esc(m.nome)}">${esc(m.nome)} — ${dinheiro(m.preco)}</option>`).join('');
+}
+$('#novoProc').addEventListener('change', medidasNovo);
+async function carregarHorariosNovo() {
+  const proc = $('#novoProc').value; const data = $('#novoData').value;
+  if (!proc || !data) return;
+  const horas = await api(`/api/horarios?data=${data}&procedimento=${encodeURIComponent(proc)}`);
+  $('#novoHora').innerHTML = horas.length ? horas.map((h) => `<option>${h}</option>`).join('') : '<option value="">Sem horários livres neste dia</option>';
+}
+$('#novoProc').addEventListener('change', carregarHorariosNovo);
+$('#novoData').addEventListener('change', carregarHorariosNovo);
+$('#formNovo').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  try {
+    await api('/api/agendamentos', { method: 'POST', body: {
+      nome: $('#novoNome').value.trim(), tel: $('#novoTel').value, procedimento: $('#novoProc').value, medida: $('#campoMedida').classList.contains('oculto') ? null : $('#novoMedida').value,
+      data: $('#novoData').value, hora: $('#novoHora').value, obs: $('#novoObs').value, avisar: $('#novoAvisar').checked,
+    } });
+    avisar('Agendamento marcado! ✅', 'novo');
+    diaAtual = $('#novoData').value; modoSemana = false;
+    e.target.reset(); $('#novoData').value = hoje(); $('#novoAvisar').checked = true;
+    $('.menu-baixo button[data-aba="abaAgenda"]').click();
+  } catch (err) { avisar(err.message, 'cancelado'); }
+});
+
+// ---------------- Bloqueios ----------------
+async function carregarBloqueios() {
+  const lista = await api('/api/bloqueios');
+  $('#listaBloqueios').innerHTML = lista.length ? lista.map((b) => `
+    <div class="item"><div class="hora">${b.inicio === 0 && b.fim === 1440 ? 'Dia<small>inteiro</small>' : `${b.hora}<small>até ${b.hora_fim}</small>`}</div>
+    <div><div class="nome">${bonita(b.data)}</div><div class="proc">${esc(b.motivo || 'Bloqueado')}</div></div>
+    <div class="acoes"><button class="cancelar" data-bloq="${b.id}">Remover</button></div></div>`).join('')
+    : '<div class="vazio">Nenhum horário bloqueado.</div>';
+}
+$('#formBloqueio').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  try {
+    await api('/api/bloqueios', { method: 'POST', body: { data: $('#bloqData').value, inicio: $('#bloqIni').value, fim: $('#bloqFim').value, motivo: $('#bloqMotivo').value } });
+    avisar('Horário bloqueado.'); $('#bloqIni').value = ''; $('#bloqFim').value = ''; $('#bloqMotivo').value = '';
+    carregarBloqueios();
+  } catch (err) { avisar(err.message, 'cancelado'); }
+});
+$('#listaBloqueios').addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-bloq]'); if (!b || !confirm('Remover este bloqueio?')) return;
+  await api(`/api/bloqueios/${b.dataset.bloq}`, { method: 'DELETE' }); carregarBloqueios();
+});
+
+// ---------------- Ajustes ----------------
+function preencherAjustes() {
+  $('#cfgEmpresa').value = config.empresa; $('#cfgEndereco').value = config.endereco; $('#cfgDona').value = config.telefone_dona;
+  $('#cfgProf').value = config.profissionais; $('#cfgIntervalo').value = config.intervalo_minutos;
+  $('#cfgLembrete').value = (config.lembretes_horas || [config.lembrete_horas_antes || 24]).join(', ');
+  $('#cfgPresenca').checked = config.perguntar_presenca !== false; $('#cfgFalta').checked = config.avisar_cliente_falta !== false; $('#cfgResumo').value = config.resumo_diario_hora || '';
+  $('#cfgProcs').innerHTML = '<div class="proc-titulos"><span>Nome</span><span>Apelidos</span><span>Min.</span><span>Valor (R$)</span><span>Ativo</span></div>';
+  for (const k of Object.keys(config.mensagens_padrao || {})) {
+    const el = $(`#msg-${k}`); if (!el) continue;
+    el.value = (config.mensagens && typeof config.mensagens[k] === 'string') ? config.mensagens[k] : config.mensagens_padrao[k];
+    el.placeholder = config.mensagens_padrao[k];
+  }
+  $('#iaLigada').checked = !!config.ia_ligada; $('#iaInfo').value = config.ia_informacoes || ''; $('#iaChave').value = '';
+  $('#iaChaveInfo').textContent = config.ia_tem_chave ? '(já tem uma chave salva — deixe em branco para manter)' : '(ainda sem chave)';
+  config.procedimentos.forEach(addLinhaProc);
+}
+function addLinhaProc(p = { nome: '', duracao: 30, preco: 0, ativo: true, apelidos: '' }) {
+  $('#cfgProcs').insertAdjacentHTML('beforeend', `
+    <div class="proc-linha"><input class="pNome" value="${esc(p.nome)}" placeholder="Nome do procedimento"><input class="pApelidos" value="${esc(p.apelidos || '')}" placeholder="ex.: botox">
+    <input class="pDur" type="number" min="5" step="5" value="${p.duracao}"><input class="pPreco" type="number" min="0" step="0.01" value="${p.preco}">
+    <input class="pAtivo" type="checkbox" ${p.ativo !== false ? 'checked' : ''}>
+    <input class="pMedidas" value="${esc((p.medidas || []).map((m) => `${m.nome} = ${String(m.preco).replace('.', ',')}`).join('; '))}" placeholder="Medidas e preços (opcional) — ex.: 1,5 ml = 900; 2,5 ml = 1300"></div>`);
+}
+$('#addProc').addEventListener('click', () => addLinhaProc());
+function lerMedidas(txt, nomeProc) {
+  return String(txt || '').split(/[;\n]+/).map((x) => x.trim()).filter(Boolean).map((x) => {
+    const m = x.match(/^(.+?)\s*[=:]\s*R?\$?\s*([\d.,]+)$/i);
+    if (!m) throw new Error(`Medida inválida em "${nomeProc}": "${x}". Use assim: 1,5 ml = 900`);
+    const bruto = m[2];
+    const valor = Number(bruto.includes(',') ? bruto.replace(/\./g, '').replace(',', '.') : /^\d{1,3}(\.\d{3})+$/.test(bruto) ? bruto.replace(/\./g, '') : bruto);
+    return { nome: m[1].trim(), preco: valor };
+  });
+}
+$('#msgOriginais').addEventListener('click', () => {
+  if (!confirm('Voltar todas as mensagens ao texto original? (Só vale depois de clicar em Salvar ajustes.)')) return;
+  for (const k of Object.keys(config.mensagens_padrao || {})) { const el = $(`#msg-${k}`); if (el) el.value = config.mensagens_padrao[k]; }
+});
+$('#iaTestar').addEventListener('click', async () => {
+  $('#iaTestar').disabled = true; $('#iaResultado').classList.remove('oculto'); $('#iaResultado').textContent = 'Testando… (salve os ajustes antes, se mudou a chave)';
+  try { const r = await api('/api/ia/testar', { method: 'POST' }); $('#iaResultado').innerHTML = `✅ Funcionando! Resposta de teste: <i>${esc(r.resposta)}</i>`; }
+  catch (err) { $('#iaResultado').innerHTML = `❌ ${esc(err.message)}`; }
+  $('#iaTestar').disabled = false;
+});
+$('#formAjustes').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  try {
+    const procedimentos = [...$$('.proc-linha')].map((l) => ({
+      nome: l.querySelector('.pNome').value.trim(), duracao: Number(l.querySelector('.pDur').value),
+      preco: Number(l.querySelector('.pPreco').value), ativo: l.querySelector('.pAtivo').checked, apelidos: l.querySelector('.pApelidos').value.trim(),
+      medidas: lerMedidas(l.querySelector('.pMedidas').value, l.querySelector('.pNome').value),
+    })).filter((p) => p.nome);
+    const mensagens = {};
+    for (const k of Object.keys(config.mensagens_padrao || {})) { const el = $(`#msg-${k}`); if (el) mensagens[k] = el.value.trim() || (k === 'obrigado' ? '' : config.mensagens_padrao[k]); }
+    config = await api('/api/config', { method: 'PUT', body: {
+      empresa: $('#cfgEmpresa').value.trim(), endereco: $('#cfgEndereco').value.trim(), telefone_dona: $('#cfgDona').value.replace(/\D/g, '').replace(/^(?!55)(\d{10,11})$/, '55$1'),
+      profissionais: Number($('#cfgProf').value) || 1, intervalo_minutos: Number($('#cfgIntervalo').value) || 30,
+      lembretes_horas: $('#cfgLembrete').value.split(/[,;\s]+/).map(Number).filter((h) => h > 0),
+      perguntar_presenca: $('#cfgPresenca').checked, avisar_cliente_falta: $('#cfgFalta').checked, resumo_diario_hora: $('#cfgResumo').value, procedimentos, mensagens,
+      ia_ligada: $('#iaLigada').checked, ia_chave: $('#iaChave').value.trim(), ia_informacoes: $('#iaInfo').value.trim(),
+    } });
+    $('#tituloTopo').textContent = config.empresa;
+    preencherProcedimentos(); preencherAjustes(); montarGrade();
+    avisar('Ajustes salvos! ✅', 'novo');
+  } catch (err) { avisar(err.message, 'cancelado'); }
+});
+$('#trocarSenha').addEventListener('click', async () => {
+  try {
+    await api('/api/senha/trocar', { method: 'POST', body: { atual: $('#senhaAtual').value, nova: $('#senhaNova').value } });
+    $('#senhaAtual').value = ''; $('#senhaNova').value = ''; avisar('Senha trocada! ✅', 'novo');
+  } catch (err) { avisar(err.message, 'cancelado'); }
+});
+$('#desconectar').addEventListener('click', async () => {
+  if (!confirm('Desconectar o WhatsApp? O robô para de responder até conectar de novo pelo QR Code.')) return;
+  await api('/api/whatsapp/desconectar', { method: 'POST' }); avisar('WhatsApp desconectado. Aguarde o novo QR Code.'); atualizarStatus();
+});
+$('#sair').addEventListener('click', sair);
+$('#gerarCodigo').addEventListener('click', async () => {
+  try {
+    $('#gerarCodigo').disabled = true;
+    const r = await api('/api/whatsapp/codigo', { method: 'POST', body: { numero: $('#numeroClinica').value } });
+    $('#codigoGerado').textContent = r.codigo; $('#codigoGerado').classList.remove('oculto'); $('#instrucaoCodigo').classList.remove('oculto');
+  } catch (err) { avisar(err.message, 'cancelado'); }
+  finally { $('#gerarCodigo').disabled = false; }
+});
+
+// ---------------- Testar conversa ----------------
+function formatarZap(texto) {
+  return esc(texto).replace(/\*([^*\n]+)\*/g, '<b>$1</b>').replace(/(^|\s)_([^_\n]+)_/g, '$1<i>$2</i>');
+}
+function balao(tipo, texto) {
+  const el = document.createElement('div');
+  el.className = `balao ${tipo}`; el.innerHTML = formatarZap(texto);
+  $('#chat').appendChild(el); $('#chat').scrollTop = $('#chat').scrollHeight;
+}
+$('#formChat').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const texto = $('#textoChat').value.trim(); if (!texto) return;
+  $('#textoChat').value = ''; balao('cliente', texto);
+  try {
+    const respostas = await api('/api/simular', { method: 'POST', body: { texto } });
+    if (!respostas.length) balao('dona', 'O robô não respondeu: a conversa está com uma atendente. Toque em "Recomeçar teste".');
+    for (const r of respostas) balao(r.para === 'cliente' ? 'robo' : 'dona', r.texto);
+  } catch (err) { avisar(err.message, 'cancelado'); }
+  $('#textoChat').focus();
+});
+$('#reiniciarTeste').addEventListener('click', async () => {
+  const r = await api('/api/simular/reiniciar', { method: 'POST' });
+  $('#chat').innerHTML = ''; avisar(`Teste recomeçado. ${r.apagados} agendamento(s) de teste apagado(s).`);
+  carregarAgenda();
+});
+
+// ---------------- Receber pagamento (procedimento + produtos) ----------------
+let recebendo = null;   // agendamento sendo recebido (null = venda só de produtos)
+let modoVenda = false;
+let itensVenda = [];
+let produtos = [];
+const paraNumero = (t) => Number(String(t || '').replace(/\./g, '').replace(',', '.'));
+async function carregarProdutos() { try { produtos = await api('/api/produtos'); } catch { produtos = []; } }
+function montarSelectProdutos() {
+  $('#recProd').innerHTML = produtos.length
+    ? '<option value="">Escolha o produto…</option>' + produtos.map((p) => `<option value="${p.id}">${esc(p.nome)} — ${dinheiro(p.preco)}${p.estoque !== null ? ` (${p.estoque} em estoque)` : ''}</option>`).join('')
+    : '<option value="">Nenhum produto cadastrado (cadastre no Caixa)</option>';
+}
+function atualizarTotalVenda() {
+  const proc = modoVenda ? 0 : paraNumero($('#recValor').value);
+  const prods = itensVenda.reduce((s, i) => s + i.preco * i.qtd, 0);
+  $('#recTotal').textContent = dinheiro(proc + prods);
+  $('#recItens').innerHTML = itensVenda.map((i, k) => `<div class="item-venda"><span>${i.qtd}x ${esc(i.nome)}</span><span>${dinheiro(i.preco * i.qtd)} <button type="button" data-tirar="${k}" title="Tirar">✕</button></span></div>`).join('');
+}
+async function abrirJanelaVenda(ag) {
+  await carregarProdutos(); montarSelectProdutos();
+  recebendo = ag; modoVenda = !ag; itensVenda = []; $('#recQtd').value = 1;
+  $('#recTitulo').textContent = modoVenda ? '🛍️ Vender produto' : '💰 Receber pagamento';
+  $('#recCampoValor').classList.toggle('oculto', modoVenda);
+  $('#recCampoCliente').classList.toggle('oculto', !modoVenda);
+  $('#recProdOpc').classList.toggle('oculto', modoVenda);
+  $('#recCliente').value = '';
+  $('#recInfo').textContent = ag ? `${ag.cliente_nome} — ${ag.procedimento} (${bonita(ag.data)} às ${ag.hora})` : 'Venda avulsa, sem atendimento.';
+  $('#recValor').value = ag ? Number(ag.preco || 0).toFixed(2).replace('.', ',') : '';
+  atualizarTotalVenda();
+  $('#janelaReceber').classList.remove('oculto');
+}
+const abrirReceber = (ag) => abrirJanelaVenda(ag);
+$('#recValor').addEventListener('input', atualizarTotalVenda);
+$('#recAddProd').addEventListener('click', () => {
+  const p = produtos.find((x) => x.id === Number($('#recProd').value));
+  if (!p) { avisar('Escolha um produto.', 'cancelado'); return; }
+  const qtd = Math.max(1, Math.round(Number($('#recQtd').value) || 1));
+  const ja = itensVenda.find((i) => i.produto_id === p.id);
+  if (ja) ja.qtd += qtd; else itensVenda.push({ produto_id: p.id, nome: p.nome, preco: p.preco, qtd });
+  $('#recQtd').value = 1; $('#recProd').value = '';
+  atualizarTotalVenda();
+});
+$('#recItens').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-tirar]'); if (!b) return;
+  itensVenda.splice(Number(b.dataset.tirar), 1); atualizarTotalVenda();
+});
+$('#fecharReceber').addEventListener('click', () => { $('#janelaReceber').classList.add('oculto'); recebendo = null; });
+$('#janelaReceber').addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-forma]'); if (!b) return;
+  const forma = b.dataset.forma;
+  const itens = itensVenda.map((i) => ({ produto_id: i.produto_id, qtd: i.qtd }));
+  try {
+    if (modoVenda) {
+      const r = await api('/api/caixa/venda', { method: 'POST', body: { itens, forma, cliente: $('#recCliente').value } });
+      avisar(`Venda de ${dinheiro(r.total)} no ${FORMAS[forma]} ✅`, 'novo');
+    } else {
+      if (!recebendo) return;
+      await api(`/api/agendamentos/${recebendo.id}/receber`, { method: 'POST', body: { valor: paraNumero($('#recValor').value), forma, itens } });
+      avisar(`Recebido ${$('#recTotal').textContent} no ${FORMAS[forma]} ✅`, 'novo');
+    }
+    $('#janelaReceber').classList.add('oculto'); recebendo = null;
+    carregarAgenda(); carregarCaixa();
+  } catch (err) { avisar(err.message, 'cancelado'); }
+});
+$('#venderProduto').addEventListener('click', () => abrirJanelaVenda(null));
+
+// ---------------- Cadastro de produtos ----------------
+async function carregarListaProdutos() {
+  let lista = [];
+  try { lista = await api('/api/produtos?todos=1'); } catch { /* sem lista */ }
+  $('#listaProdutos').innerHTML = `<div class="prod-cad tit"><span>Produto</span><span>Preço (R$)</span><span>Estoque</span><span>Ativo</span><span></span></div>` +
+    (lista.length ? lista.map((p) => linhaProduto(p)).join('') : '<p class="dica" id="semProdutos">Nenhum produto ainda. Clique em "+ Novo produto".</p>');
+}
+function linhaProduto(p = { id: '', nome: '', preco: '', estoque: null, ativo: 1 }) {
+  const baixo = p.estoque !== null && p.estoque !== '' && Number(p.estoque) <= 2;
+  return `<div class="prod-cad" data-prod="${p.id}">
+    <input class="cNome" value="${esc(p.nome)}" placeholder="Ex.: Protetor solar">
+    <input class="cPreco" inputmode="decimal" value="${p.preco === '' ? '' : String(Number(p.preco).toFixed(2)).replace('.', ',')}" placeholder="0,00">
+    <input class="cEst ${baixo ? 'baixo' : ''}" inputmode="decimal" value="${p.estoque ?? ''}" placeholder="—" title="${baixo ? 'Estoque acabando' : ''}">
+    <input class="cAtivo" type="checkbox" ${p.ativo ? 'checked' : ''}>
+    <button type="button" class="cSalvar">Salvar</button></div>`;
+}
+$('#novoProduto').addEventListener('click', () => {
+  $('#semProdutos')?.remove();
+  $('#listaProdutos').insertAdjacentHTML('beforeend', linhaProduto());
+  $('#listaProdutos .prod-cad:last-child .cNome').focus();
+});
+$('#listaProdutos').addEventListener('click', async (e) => {
+  const b = e.target.closest('.cSalvar'); if (!b) return;
+  const l = b.closest('.prod-cad');
+  try {
+    await api('/api/produtos', { method: 'POST', body: {
+      id: l.dataset.prod ? Number(l.dataset.prod) : undefined, nome: l.querySelector('.cNome').value,
+      preco: paraNumero(l.querySelector('.cPreco').value), estoque: l.querySelector('.cEst').value.trim() === '' ? null : paraNumero(l.querySelector('.cEst').value),
+      ativo: l.querySelector('.cAtivo').checked,
+    } });
+    avisar('Produto salvo ✅', 'novo'); carregarListaProdutos();
+  } catch (err) { avisar(err.message, 'cancelado'); }
+});
+
+// ---------------- Caixa ----------------
+let periodoCaixa = 'hoje';
+function intervaloCaixa() {
+  const h = hoje();
+  if (periodoCaixa === '7') return [somar(h, -6), h];
+  if (periodoCaixa === 'mes') return [h.slice(0, 8) + '01', h];
+  if (periodoCaixa === 'passado') {
+    const [a, m] = h.split('-').map(Number); const ini = new Date(a, m - 2, 1); const fim = new Date(a, m - 1, 0);
+    return [fmt(ini), fmt(fim)];
+  }
+  return [h, h];
+}
+async function carregarCaixa() {
+  const [de, ate] = intervaloCaixa();
+  const r = await api(`/api/caixa?de=${de}&ate=${ate}`);
+  $('#cxEnt').textContent = dinheiro(r.totais.entradas); $('#cxSai').textContent = dinheiro(r.totais.saidas); $('#cxSal').textContent = dinheiro(r.totais.saldo);
+  $('#cxFormas').innerHTML = Object.entries(FORMAS).map(([k, n]) => `<span class="chip-forma"><small>${n}</small><b>${dinheiro(r.totais.porForma[k])}</b></span>`).join('');
+  caixaReceber = r.aReceber;
+  $('#cxReceber').innerHTML = r.aReceber.length ? r.aReceber.map((a) => `
+    <div class="item"><div class="hora">${a.hora}<small>${a.dia.split(',')[1] || ''}</small></div>
+    <div><div class="nome">${esc(a.cliente_nome)}</div><div class="proc">${esc(a.procedimento)}${a.medida ? ` — ${esc(a.medida)}` : ''} · ${dinheiro(a.preco)}</div></div>
+    <div class="acoes"><button class="receber" data-receber-cx="${a.id}">💰 Receber</button></div></div>`).join('')
+    : '<div class="vazio">Ninguém devendo. 🌿</div>';
+  $('#cxMovs').innerHTML = r.movimentos.length ? r.movimentos.map((m) => `
+    <div class="item mov mov-${m.tipo}"><div class="hora">${m.tipo === 'entrada' ? '+' : '−'}<small>${m.data.split('-').reverse().slice(0, 2).join('/')} ${m.hora || ''}</small></div>
+    <div><div class="nome">${dinheiro(m.valor)}</div><div class="proc">${esc(m.descricao)}${m.forma ? ` · ${FORMAS[m.forma]}` : ''}</div></div>
+    <div class="acoes"><button class="cancelar" data-estornar="${m.id}">Apagar</button></div></div>`).join('')
+    : '<div class="vazio">Nenhum lançamento neste período.</div>';
+}
+let caixaReceber = [];
+$('#periodosCaixa').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-per]'); if (!b) return;
+  periodoCaixa = b.dataset.per; $$('#periodosCaixa button').forEach((x) => x.classList.toggle('ativo', x === b)); carregarCaixa();
+});
+$('#cxReceber').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-receber-cx]'); if (!b) return;
+  const a = caixaReceber.find((x) => x.id === Number(b.dataset.receberCx)); if (a) abrirReceber(a);
+});
+$('#cxMovs').addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-estornar]'); if (!b) return;
+  if (!confirm('Apagar este lançamento do caixa? Se for pagamento de uma cliente, ela volta para "A receber".')) return;
+  try { await api(`/api/caixa/${b.dataset.estornar}`, { method: 'DELETE' }); carregarCaixa(); carregarAgenda(); } catch (err) { avisar(err.message, 'cancelado'); }
+});
+let tipoLanc = 'entrada';
+$$('[data-lanc]').forEach((b) => b.addEventListener('click', () => {
+  tipoLanc = b.dataset.lanc;
+  $('#tituloLanc').textContent = tipoLanc === 'entrada' ? 'Nova entrada avulsa' : 'Nova despesa';
+  $('#lancDesc').placeholder = tipoLanc === 'entrada' ? 'Ex.: venda de produto' : 'Ex.: compra de material, aluguel';
+  $('#lancData').value = hoje(); $('#formLanc').classList.remove('oculto'); $('#lancDesc').focus();
+}));
+$('#cancelarLanc').addEventListener('click', () => $('#formLanc').classList.add('oculto'));
+$('#formLanc').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  try {
+    await api('/api/caixa', { method: 'POST', body: { tipo: tipoLanc, descricao: $('#lancDesc').value, valor: paraNumero($('#lancValor').value), forma: $('#lancForma').value, data: $('#lancData').value } });
+    avisar(tipoLanc === 'entrada' ? 'Entrada lançada ✅' : 'Despesa lançada ✅', 'novo');
+    $('#formLanc').reset(); $('#formLanc').classList.add('oculto'); carregarCaixa();
+  } catch (err) { avisar(err.message, 'cancelado'); }
+});
+
+// ---------------- Horários (grade da semana) ----------------
+const ORDEM_DIAS = [1, 2, 3, 4, 5, 6, 0];
+const NOMES_CURTOS = { 0: 'Dom', 1: 'Seg', 2: 'Ter', 3: 'Qua', 4: 'Qui', 5: 'Sex', 6: 'Sáb' };
+const NOMES_LONGOS = { 0: 'Domingo', 1: 'Segunda', 2: 'Terça', 3: 'Quarta', 4: 'Quinta', 5: 'Sexta', 6: 'Sábado' };
+const hm = (m) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+const mh = (s) => { const [h, m] = s.split(':').map(Number); return h * 60 + m; };
+let grade = {}; // grade[dia] = Set de minutos disponíveis
+let passoGrade = 30, iniGrade = 360, fimGrade = 1320;
+function montarGrade() {
+  passoGrade = Number(config.intervalo_minutos) || 30;
+  grade = {};
+  let menor = 360, maior = 1320;
+  for (const d of ORDEM_DIAS) {
+    grade[d] = new Set();
+    for (const [a, b] of (config.horarios[d] || [])) {
+      menor = Math.min(menor, mh(a)); maior = Math.max(maior, mh(b));
+      for (let t = mh(a); t + passoGrade <= mh(b); t += passoGrade) grade[d].add(t);
+    }
+  }
+  iniGrade = Math.floor(menor / 60) * 60; fimGrade = Math.ceil(maior / 60) * 60;
+  desenharGrade(); $('#avisoGrade').classList.add('oculto');
+}
+function desenharGrade() {
+  let html = `<thead><tr><th></th>${ORDEM_DIAS.map((d) => `<th data-dia-todo="${d}" title="Toque para fechar ou abrir o dia inteiro"><span class="curto">${NOMES_CURTOS[d]}</span><span class="longo">${NOMES_LONGOS[d]}</span></th>`).join('')}</tr></thead><tbody>`;
+  for (let t = iniGrade; t < fimGrade; t += passoGrade) {
+    html += `<tr><th class="hora-lin">${hm(t)}</th>${ORDEM_DIAS.map((d) => `<td class="cel ${grade[d].has(t) ? 'livre' : 'ocup'}" data-d="${d}" data-t="${t}"></td>`).join('')}</tr>`;
+  }
+  $('#grade').innerHTML = html + '</tbody>';
+}
+let pintando = null;
+function pintar(td, modo) {
+  const d = Number(td.dataset.d), t = Number(td.dataset.t);
+  if (modo === 'liberar') grade[d].add(t); else grade[d].delete(t);
+  td.className = `cel ${modo === 'liberar' ? 'livre' : 'ocup'}`;
+  $('#avisoGrade').classList.remove('oculto');
+}
+$('#grade').addEventListener('pointerdown', (e) => {
+  const td = e.target.closest('.cel');
+  if (td) {
+    pintando = td.classList.contains('livre') ? 'bloquear' : 'liberar';
+    pintar(td, pintando);
+    if (e.pointerType !== 'mouse') pintando = null;
+    return;
+  }
+  const th = e.target.closest('[data-dia-todo]');
+  if (th) {
+    const d = Number(th.dataset.diaTodo);
+    if (grade[d].size) grade[d] = new Set();
+    else { grade[d] = new Set(); for (let t = 480; t + passoGrade <= 1080; t += passoGrade) grade[d].add(t); }
+    desenharGrade(); $('#avisoGrade').classList.remove('oculto');
+  }
+});
+$('#grade').addEventListener('pointerover', (e) => {
+  if (!pintando) return; const td = e.target.closest('.cel'); if (td) pintar(td, pintando);
+});
+document.addEventListener('pointerup', () => { pintando = null; });
+$('#copiarSegunda').addEventListener('click', () => {
+  for (const d of [2, 3, 4, 5]) grade[d] = new Set(grade[1]);
+  desenharGrade(); $('#avisoGrade').classList.remove('oculto'); avisar('Segunda-feira copiada para terça a sexta. Clique em Salvar horários.');
+});
+$('#salvarGrade').addEventListener('click', async () => {
+  const horarios = {};
+  for (const d of ORDEM_DIAS) {
+    const lista = [...grade[d]].sort((a, b) => a - b); const periodos = [];
+    for (const t of lista) {
+      const ult = periodos[periodos.length - 1];
+      if (ult && ult[1] === t) ult[1] = t + passoGrade; else periodos.push([t, t + passoGrade]);
+    }
+    horarios[d] = periodos.map(([a, b]) => [hm(a), hm(b)]);
+  }
+  try {
+    config = await api('/api/config', { method: 'PUT', body: { horarios } });
+    montarGrade(); avisar('Horários salvos! O robô já usa os novos horários. ✅', 'novo');
+  } catch (err) { avisar(err.message, 'cancelado'); }
+});
+
+// ---------------- Suporte ----------------
+let infoApp = null;
+async function carregarInfoApp() {
+  try { infoApp = await api('/api/atualizacao'); } catch { return; }
+  const quando = infoApp.verificadoEm ? new Date(infoApp.verificadoEm).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
+  $('#atuInfo').innerHTML = `Versão <b>${esc(infoApp.versao)}</b>. ${infoApp.disponivel ? 'O programa procura versão nova sozinho ao abrir e de 2 em 2 horas.' : 'A atualização automática funciona no programa instalado no Windows.'}${quando ? ` · conferido ${quando}` : ''}${infoApp.mensagem ? `<br>${esc(infoApp.mensagem)}` : ''}`;
+  $('#atuNotas').textContent = infoApp.notas ? `Novidades: ${infoApp.notas}` : '';
+  $('#atuNotas').classList.toggle('oculto', !infoApp.notas);
+}
+$('#procurarAtu').addEventListener('click', async () => {
+  $('#procurarAtu').disabled = true; $('#atuInfo').textContent = 'Procurando atualização…';
+  try { const r = await api('/api/atualizacao/verificar', { method: 'POST' }); avisar(r.mensagem || 'Pronto.'); } catch (err) { avisar(err.message, 'cancelado'); }
+  $('#procurarAtu').disabled = false; carregarInfoApp();
+});
+function abrirSuporte() {
+  const msg = `Olá! Preciso de suporte no robô de atendimento - ${config?.empresa || ''}.`;
+  $('#supZap').href = `https://wa.me/5563991203732?text=${encodeURIComponent(msg)}`;
+  const local = ['localhost', '127.0.0.1'].includes(location.hostname);
+  $('#supRemoto').classList.toggle('oculto', !local);
+  if (!local) $('#supTexto').innerHTML = '<p class="dica">O acesso remoto só abre no computador onde o robô está instalado. Daqui você pode chamar o suporte pelo WhatsApp.</p>';
+  $('#janelaSuporte').classList.remove('oculto');
+}
+$('#btSuporte').addEventListener('click', abrirSuporte);
+$('#supFechar').addEventListener('click', () => $('#janelaSuporte').classList.add('oculto'));
+$('#supRemoto').addEventListener('click', async () => {
+  $('#supRemoto').disabled = true;
+  $('#supTexto').innerHTML = '<p class="dica">Abrindo o acesso remoto… Na primeira vez ele é baixado da internet e pode levar um minuto.</p>';
+  try {
+    const r = await api('/api/remoto/abrir', { method: 'POST' });
+    $('#supTexto').innerHTML = `<p class="dica">O programa de acesso remoto (RustDesk) abriu numa janela. Passe para o suporte <b>o ID e a senha</b> que aparecem nela.</p>${r.id ? `<div class="sup-id">ID: ${esc(r.id.replace(/(\d{3})(?=\d)/g, '$1 '))}</div>` : ''}<p class="dica">Quando terminar, feche a janela do RustDesk.</p>`;
+    const msg = `Olá! Preciso de suporte no robô de atendimento - ${config?.empresa || ''}.${r.id ? ` ID do acesso remoto: ${r.id}` : ''}`;
+    $('#supZap').href = `https://wa.me/5563991203732?text=${encodeURIComponent(msg)}`;
+  } catch (err) { $('#supTexto').innerHTML = `<p class="dica" style="color:var(--vermelho)">${esc(err.message)}</p>`; }
+  $('#supRemoto').disabled = false;
+});
+
+iniciar();

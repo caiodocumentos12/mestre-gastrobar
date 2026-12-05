@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#6d28d9">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icone.svg">
+  <link rel="apple-touch-icon" href="icone.svg">
+  <title>Agenda — Marilene Noleto</title>
+  <link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+  <!-- Entrada -->
+  <section id="telaEntrada" class="entrada oculto">
+    <div class="cartao-entrada">
+      <img src="icone.svg" alt="" class="logo">
+      <h1 id="nomeEmpresa">Marilene Noleto</h1>
+      <p id="textoEntrada">Digite sua senha para entrar</p>
+      <form id="formEntrada">
+        <input type="password" id="senha" placeholder="Senha" autocomplete="current-password" required>
+        <input type="password" id="senha2" placeholder="Repita a senha" class="oculto" autocomplete="new-password">
+        <button type="submit" id="botaoEntrar">Entrar</button>
+        <p id="erroEntrada" class="erro"></p>
+      </form>
+      <small class="assinatura">Angelu&#39;s Sistemas</small>
+    </div>
+  </section>
+
+  <!-- Aplicativo -->
+  <div id="app" class="oculto">
+    <header class="topo">
+      <div>
+        <strong id="tituloTopo">Marilene Noleto</strong>
+        <div id="situacao" class="situacao">Verificando WhatsApp…</div>
+      </div>
+      <div class="topo-dir">
+      <button type="button" id="btSuporte" class="bt-suporte" title="Suporte">🎧 <span>Suporte</span></button>
+      <label class="chave" title="Ligar ou desligar o robô">
+        <input type="checkbox" id="roboLigado"><span></span><em>Robô</em>
+      </label>
+      </div>
+    </header>
+
+    <div id="avisoQr" class="aviso-qr oculto">
+      <p><strong>Conecte o WhatsApp da clínica</strong><br>No celular da clínica: WhatsApp → ⋮ (ou Configurações) → Aparelhos conectados → Conectar aparelho, e aponte para o código abaixo.</p>
+      <img id="imagemQr" alt="QR Code">
+      <details class="por-numero">
+        <summary>O QR Code não funcionou? Conectar com número de telefone</summary>
+        <p>Digite o número do WhatsApp da clínica (com DDD) e toque em Gerar código.</p>
+        <div class="linha-codigo">
+          <input id="numeroClinica" inputmode="tel" placeholder="(63) 99999-9999">
+          <button type="button" id="gerarCodigo">Gerar código</button>
+        </div>
+        <div id="codigoGerado" class="codigo oculto"></div>
+        <p id="instrucaoCodigo" class="oculto">No celular da clínica: WhatsApp → Aparelhos conectados → Conectar aparelho → <b>Conectar com número de telefone</b>, e digite o código acima.</p>
+      </details>
+    </div>
+
+    <main>
+      <!-- AGENDA -->
+      <section id="abaAgenda" class="aba">
+        <div class="navegar-dia">
+          <button class="seta" data-dia="-1">‹</button>
+          <div class="dia-centro">
+            <strong id="diaTitulo"></strong>
+            <input type="date" id="diaEscolhido">
+          </div>
+          <button class="seta" data-dia="1">›</button>
+        </div>
+        <div class="atalhos">
+          <button data-atalho="hoje">Hoje</button><button data-atalho="amanha">Amanhã</button><button data-atalho="semana">Próximos 7 dias</button>
+        </div>
+        <div id="resumoDia" class="resumo"></div>
+        <div id="listaAgenda" class="lista"></div>
+      </section>
+
+      <!-- NOVO -->
+      <section id="abaNovo" class="aba oculto">
+        <h2>Novo agendamento</h2>
+        <form id="formNovo" class="formulario">
+          <label>Nome do cliente<input id="novoNome" required></label>
+          <label>WhatsApp do cliente (com DDD)<input id="novoTel" inputmode="tel" placeholder="(63) 99999-9999"></label>
+          <label>Procedimento<select id="novoProc" required></select></label>
+          <label id="campoMedida" class="oculto">Medida<select id="novoMedida"></select></label>
+          <label>Data<input type="date" id="novoData" required></label>
+          <label>Horário<select id="novoHora" required><option value="">Escolha a data e o procedimento</option></select></label>
+          <label>Observação<input id="novoObs" placeholder="Opcional"></label>
+          <label class="marcar"><input type="checkbox" id="novoAvisar" checked> Avisar o cliente pelo WhatsApp</label>
+          <button type="submit">Marcar horário</button>
+        </form>
+      </section>
+
+      <!-- BLOQUEIOS -->
+      <!-- HORÁRIOS (grade da semana) -->
+      <section id="abaHorarios" class="aba oculto">
+        <h2>Horários de atendimento</h2>
+        <p class="dica">Toque na janelinha para deixar o horário <b class="txt-verm">vermelho (indisponível)</b>. Toque de novo para liberar. No notebook dá para arrastar o mouse e pintar várias de uma vez. O robô só oferece os horários livres.</p>
+        <div class="legenda"><span><i class="q livre"></i> Disponível</span><span><i class="q ocup"></i> Indisponível</span></div>
+        <div class="grade-caixa"><table id="grade" class="grade"></table></div>
+        <div class="acoes-grade">
+          <button type="button" id="copiarSegunda" class="botao-leve">Copiar segunda-feira para terça a sexta</button>
+          <button type="button" id="salvarGrade" class="botao-forte">Salvar horários</button>
+        </div>
+        <p id="avisoGrade" class="dica oculto">⚠️ Você mudou horários. Não esqueça de clicar em <b>Salvar horários</b>.</p>
+
+        <details class="formulario dobra">
+          <summary><b>Fechar um dia específico</b> (feriado, viagem, compromisso)</summary>
+          <form id="formBloqueio" class="formulario-int">
+            <label>Data<input type="date" id="bloqData" required></label>
+            <div class="linha2">
+              <label>Das<input type="time" id="bloqIni"></label>
+              <label>Até<input type="time" id="bloqFim"></label>
+            </div>
+            <p class="dica">Deixe os horários em branco para fechar o dia inteiro.</p>
+            <label>Motivo<input id="bloqMotivo" placeholder="Ex.: feriado"></label>
+            <button type="submit">Fechar esse dia</button>
+          </form>
+          <div id="listaBloqueios" class="lista"></div>
+        </details>
+      </section>
+
+      <!-- CAIXA -->
+      <section id="abaCaixa" class="aba oculto">
+        <h2>Caixa</h2>
+        <div class="atalhos" id="periodosCaixa">
+          <button data-per="hoje" class="ativo">Hoje</button><button data-per="7">7 dias</button><button data-per="mes">Este mês</button><button data-per="passado">Mês passado</button>
+        </div>
+        <div class="cartoes-caixa">
+          <div class="cartao-num ent"><small>Entradas</small><strong id="cxEnt">R$ 0,00</strong></div>
+          <div class="cartao-num sai"><small>Saídas</small><strong id="cxSai">R$ 0,00</strong></div>
+          <div class="cartao-num sal"><small>Saldo</small><strong id="cxSal">R$ 0,00</strong></div>
+        </div>
+        <div id="cxFormas" class="formas"></div>
+        <div class="linha2">
+          <button type="button" class="botao-leve" data-lanc="entrada">+ Entrada avulsa</button>
+          <button type="button" class="botao-leve" data-lanc="saida">− Despesa</button>
+        </div>
+        <button type="button" id="venderProduto" class="botao-forte" style="margin-top:8px">🛍️ Vender produto</button>
+        <form id="formLanc" class="formulario oculto" style="margin-top:10px">
+          <h3 id="tituloLanc">Nova entrada</h3>
+          <label>Descrição<input id="lancDesc" placeholder="Ex.: venda de produto / compra de material"></label>
+          <div class="linha2">
+            <label>Valor (R$)<input id="lancValor" inputmode="decimal" placeholder="0,00"></label>
+            <label>Forma<select id="lancForma"><option value="pix">Pix</option><option value="dinheiro">Dinheiro</option><option value="debito">Débito</option><option value="credito">Crédito</option></select></label>
+          </div>
+          <label>Data<input type="date" id="lancData"></label>
+          <div class="linha2"><button type="button" class="secundario" id="cancelarLanc">Cancelar</button><button type="submit">Lançar</button></div>
+        </form>
+        <h3>A receber <small class="dica">(atendidas que ainda não pagaram)</small></h3>
+        <div id="cxReceber" class="lista"></div>
+        <h3>Lançamentos</h3>
+        <div id="cxMovs" class="lista"></div>
+
+        <h3>🛍️ Meus produtos <small class="dica">(o que você vende além dos procedimentos)</small></h3>
+        <p class="dica">Estoque em branco = não controla. Com estoque, cada venda baixa sozinha.</p>
+        <div id="listaProdutos" class="formulario"></div>
+        <button type="button" id="novoProduto" class="botao-leve">+ Novo produto</button>
+      </section>
+
+      <!-- TESTAR CONVERSA -->
+      <section id="abaTeste" class="aba oculto">
+        <h2>Testar conversa</h2>
+        <p class="dica">Converse com o robô como se fosse um cliente. Não usa o WhatsApp de verdade. Os avisos que iriam para a dona aparecem em amarelo.</p>
+        <div id="chat" class="chat"></div>
+        <form id="formChat" class="barra-chat">
+          <input id="textoChat" placeholder="Digite como cliente… (ex.: Oi)" autocomplete="off">
+          <button type="submit">Enviar</button>
+        </form>
+        <button type="button" id="reiniciarTeste" class="botao-leve">Recomeçar teste e apagar agendamentos de teste</button>
+      </section>
+
+      <!-- AJUSTES -->
+      <section id="abaAjustes" class="aba oculto">
+        <h2>Ajustes</h2>
+        <form id="formAjustes" class="formulario">
+          <label>Nome da clínica<input id="cfgEmpresa"></label>
+          <label>Endereço<input id="cfgEndereco"></label>
+          <label>WhatsApp que recebe os avisos (com DDD)<input id="cfgDona" inputmode="tel"></label>
+          <div class="linha2">
+            <label>Atendimentos ao mesmo tempo<input type="number" min="1" id="cfgProf"></label>
+            <label>Intervalo da agenda (min)<input type="number" min="5" step="5" id="cfgIntervalo"></label>
+          </div>
+          <div class="linha2">
+            <label>Lembretes (horas antes)<input id="cfgLembrete" placeholder="24, 2"></label>
+            <label>Resumo do dia às<input type="time" id="cfgResumo"></label>
+          </div>
+          <label class="marcar"><input type="checkbox" id="cfgPresenca"> Depois do horário, perguntar no WhatsApp da dona se a cliente veio</label>
+          <label class="marcar"><input type="checkbox" id="cfgFalta"> Quando a cliente faltar, mandar mensagem oferecendo remarcar</label>
+          <p class="dica">Os dias e horários de atendimento ficam na aba <b>Horários</b>.</p>
+          <h3>Procedimentos</h3>
+          <p class="dica"><b>Apelidos</b>: outros nomes que as clientes usam, separados por vírgula (ex.: <i>botox, toxina</i>). Ajuda o robô a entender.<br><b>Medidas</b>: quando cada medida tem um preço, escreva assim: <i>1,5 ml = 900; 2,5 ml = 1300</i>. Deixe em branco se o preço é um só.</p>
+          <div id="cfgProcs"></div>
+          <button type="button" id="addProc" class="secundario">+ Adicionar procedimento</button>
+
+          <h3>💬 Mensagens (com o seu jeito)</h3>
+          <p class="dica">Escreva como você fala com suas clientes. Pode usar: <code>{nome}</code> <code>{procedimento}</code> <code>{data}</code> <code>{hora}</code> <code>{quando}</code> <code>{endereco}</code> <code>{agendamento}</code>. Campo em branco = mensagem não é enviada (no "obrigada") ou volta ao texto original.</p>
+          <label>Saudação <small>(uma por linha — o robô escolhe uma diferente a cada conversa)</small><textarea id="msg-saudacao" rows="3"></textarea></label>
+          <label>Confirmação do agendamento<textarea id="msg-confirmacao" rows="4"></textarea></label>
+          <label>Lembrete da véspera<textarea id="msg-lembrete_vespera" rows="3"></textarea></label>
+          <label>Lembrete de poucas horas antes<textarea id="msg-lembrete_hoje" rows="3"></textarea></label>
+          <label>Quando a cliente falta<textarea id="msg-falta" rows="3"></textarea></label>
+          <label>Agradecimento depois do atendimento <small>(vai quando você responde que ela veio)</small><textarea id="msg-obrigado" rows="3"></textarea></label>
+          <button type="button" id="msgOriginais" class="secundario">Voltar todas as mensagens ao texto original</button>
+
+          <h3>🤖 Inteligência artificial</h3>
+          <p class="dica">Com ela ligada, o robô entende pedidos difíceis e responde dúvidas (ex.: "dói?", "aceita cartão?") usando as informações que você escrever abaixo. Quem marca o horário continua sendo o robô, só nos horários livres. Usa o Claude (Anthropic): tem um custo pequeno por mensagem, e as mensagens das clientes que o robô não entende são enviadas para análise.</p>
+          <label class="marcar"><input type="checkbox" id="iaLigada"> Ligar a inteligência artificial</label>
+          <label>Chave da inteligência artificial <small id="iaChaveInfo"></small><input id="iaChave" type="password" autocomplete="off" placeholder="sk-ant-..."></label>
+          <label>Informações para responder dúvidas<textarea id="iaInfo" rows="5" placeholder="Ex.: Aceito Pix, dinheiro e cartão em até 3x. O botox quase não dói, uso anestésico. O resultado aparece em 7 a 15 dias. Gestantes não podem fazer..."></textarea></label>
+          <button type="button" id="iaTestar" class="secundario">Testar inteligência artificial</button>
+          <p id="iaResultado" class="dica oculto"></p>
+
+          <button type="submit">Salvar ajustes</button>
+        </form>
+        <div class="formulario">
+          <h3>Atualizações</h3>
+          <p id="atuInfo" class="dica">Verificando…</p>
+          <p id="atuNotas" class="dica oculto"></p>
+          <button type="button" id="procurarAtu" class="secundario">Procurar atualização agora</button>
+        </div>
+        <div class="formulario">
+          <h3>Trocar senha do painel</h3>
+          <label>Senha atual<input type="password" id="senhaAtual"></label>
+          <label>Nova senha<input type="password" id="senhaNova"></label>
+          <button type="button" id="trocarSenha" class="secundario">Trocar senha</button>
+          <h3>WhatsApp</h3>
+          <button type="button" id="desconectar" class="perigo">Desconectar WhatsApp (trocar número)</button>
+          <button type="button" id="sair" class="secundario">Sair do painel</button>
+        </div>
+        <small class="assinatura">Angelu&#39;s Sistemas</small>
+      </section>
+    </main>
+
+    <nav class="menu-baixo">
+      <button data-aba="abaAgenda" class="ativo">📅<span>Agenda</span></button>
+      <button data-aba="abaNovo">➕<span>Novo</span></button>
+      <button data-aba="abaCaixa">💰<span>Caixa</span></button>
+      <button data-aba="abaHorarios">🕐<span>Horários</span></button>
+      <button data-aba="abaTeste">💬<span>Testar</span></button>
+      <button data-aba="abaAjustes">⚙️<span>Ajustes</span></button>
+    </nav>
+  </div>
+
+  <!-- Janela de recebimento -->
+  <div id="janelaReceber" class="fundo-janela oculto">
+    <div class="janela">
+      <h3 id="recTitulo">💰 Receber pagamento</h3>
+      <p id="recInfo" class="dica"></p>
+      <label class="campo-rec" id="recCampoValor">Valor do procedimento (R$)<input id="recValor" inputmode="decimal"></label>
+      <label class="campo-rec oculto" id="recCampoCliente">Nome da cliente (opcional)<input id="recCliente"></label>
+      <div class="prod-venda">
+        <p class="dica" style="margin:10px 0 6px">🛍️ Produtos vendidos <span id="recProdOpc">(opcional)</span></p>
+        <div class="linha-prod">
+          <select id="recProd"></select>
+          <input id="recQtd" type="number" min="1" step="1" value="1" aria-label="Quantidade">
+          <button type="button" id="recAddProd">+ Adicionar</button>
+        </div>
+        <div id="recItens"></div>
+      </div>
+      <div class="total-rec">Total <b id="recTotal">R$ 0,00</b></div>
+      <p class="dica" style="margin:10px 0 6px">Como pagou?</p>
+      <div class="formas-botoes">
+        <button type="button" data-forma="pix">Pix</button><button type="button" data-forma="dinheiro">Dinheiro</button>
+        <button type="button" data-forma="debito">Débito</button><button type="button" data-forma="credito">Crédito</button>
+      </div>
+      <button type="button" id="fecharReceber" class="botao-leve">Cancelar</button>
+    </div>
+  </div>
+
+  <!-- Suporte -->
+  <div id="janelaSuporte" class="fundo-janela oculto">
+    <div class="janela">
+      <small class="rotulo-emp">Angelu&#39;s Sistemas</small>
+      <h3>🎧 Suporte e acesso remoto</h3>
+      <div id="supTexto"><p class="dica">Este botão libera o suporte da <b>Angelu&#39;s Sistemas</b> para ver e mexer neste computador pela internet. Só use quando você mesmo chamou o suporte: ninguém entra sem você passar o ID e a senha.</p></div>
+      <div class="sup-botoes">
+        <button type="button" id="supRemoto" class="botao-forte">Habilitar acesso remoto</button>
+        <a id="supZap" class="bt-zap" target="_blank" rel="noopener">Chamar no WhatsApp</a>
+        <button type="button" id="supFechar" class="botao-leve">Fechar</button>
+      </div>
+      <p class="dica" style="margin-top:10px">Suporte Angelu&#39;s Sistemas: WhatsApp (63) 99120-3732</p>
+    </div>
+  </div>
+
+  <div id="avisos" class="avisos"></div>
+  <script src="app.js"></script>
+</body>
+</html>
