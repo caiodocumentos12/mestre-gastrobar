@@ -104,14 +104,16 @@
       "duracao": 60,
       "preco": 0,
       "ativo": true,
-      "apelidos": "terapia capilar, regenerativa capilar, queda de cabelo"
+      "apelidos": "terapia capilar, regenerativa capilar, queda de cabelo",
+      "sob_avaliacao": true
     },
     {
       "nome": "Protocolo de bioestimulação capilar",
       "duracao": 60,
       "preco": 0,
       "ativo": true,
-      "apelidos": "bioestimulacao capilar, capilar, cabelo"
+      "apelidos": "bioestimulacao capilar, capilar, cabelo",
+      "sob_avaliacao": true
     },
     {
       "nome": "Lipo enzimática",
