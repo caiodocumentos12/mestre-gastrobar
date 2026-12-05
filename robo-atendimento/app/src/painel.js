@@ -13,6 +13,7 @@ import { estadoAtualizacao, verificarAtualizacao, versaoDoApp } from './atualiza
 import { abrirRemoto } from './remoto.js';
 import { testarIA } from './ia.js';
 import { MENSAGENS_PADRAO } from './textos.js';
+import { TIPOS, buscarPacientes, salvarPaciente, abrirFicha, adicionarRegistro, apagarRegistro, apagarPaciente, fichaDoCliente } from './fichas.js';
 
 export const SUPORTE = { empresa: "Angelu's Sistemas", whatsapp: '(63) 99120-3732', wa: '5563991203732' };
 const raizApp = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -156,6 +157,16 @@ export function iniciarPainel() {
   app.delete('/api/caixa/:id', (req, res) => {
     try { estornar(Number(req.params.id)); res.json({ ok: true }); } catch (e) { res.status(400).json({ erro: e.message }); }
   });
+
+  // ---------- fichas dos pacientes ----------
+  const tenta = (fn) => (req, res) => { try { res.json(fn(req) ?? { ok: true }); } catch (e) { res.status(400).json({ erro: e.message }); } };
+  app.get('/api/pacientes', tenta((req) => ({ tipos: TIPOS, lista: buscarPacientes(req.query.q || '') })));
+  app.post('/api/pacientes', tenta((req) => ({ id: salvarPaciente(req.body || {}) })));
+  app.post('/api/pacientes/do-cliente', tenta((req) => ({ id: fichaDoCliente(req.body?.nome || 'Cliente', req.body?.telefone || '') })));
+  app.get('/api/pacientes/:id', tenta((req) => ({ tipos: TIPOS, ...abrirFicha(req.params.id) })));
+  app.delete('/api/pacientes/:id', tenta((req) => apagarPaciente(req.params.id)));
+  app.post('/api/pacientes/:id/registros', tenta((req) => adicionarRegistro(req.params.id, req.body || {})));
+  app.delete('/api/registros/:id', tenta((req) => apagarRegistro(req.params.id)));
 
   // ---------- grade de um dia específico ----------
   app.get('/api/dia/:data', (req, res) => {
