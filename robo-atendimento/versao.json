@@ -1,7 +1,7 @@
 {
- "versao": "2.1.7",
+ "versao": "2.1.8",
  "minimoInstalador": "1.8.0",
- "notas": "Novo quadro 'Mudar só um dia' em Horários: fecha ou abre horários de uma data sem mexer nas outras semanas, e mostra os horários já marcados por clientes.",
+ "notas": "Zera os testes (agendamentos, caixa e conversas) mantendo os produtos; pausa de quando a dona responde na mão agora é de 3 horas.",
  "arquivos": [
   {
    "c": "src/agenda.js",
@@ -25,7 +25,7 @@
   },
   {
    "c": "src/db.js",
-   "sha": "ba7d0d5fb9f28401321ca786b88e0bc8e0b56295cb43fe4a10783524fc008738"
+   "sha": "e7702c0c8d69371dcc44a7b670e54361f12ca13e3752d667a87bc16049a12967"
   },
   {
    "c": "src/entender.js",
@@ -61,7 +61,7 @@
   },
   {
    "c": "src/whatsapp.js",
-   "sha": "1071cb5c4088ca30ace29f09eddeb4b1e8b52170d6a20a0962eca31bdf564d66"
+   "sha": "664f3f928ada6163f5db2ae0a0785ccb3860a4cb73528f8b5d561ae6a3afd3a6"
   },
   {
    "c": "public/app.js",
@@ -85,7 +85,7 @@
   },
   {
    "c": "config.padrao.json",
-   "sha": "9d030ed995583eee3de590c3b4a0cadd453a92d071658050c211d44ebaf31662"
+   "sha": "f8bf7eb8fd2752b4451326bfe87c453e015217b215a7a32211ad3ac6744adace"
   }
  ]
 }
