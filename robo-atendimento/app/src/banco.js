@@ -25,6 +25,8 @@ export class Banco {
     process.once('exit', () => this.salvarAgora());
   }
   pragma() { /* sem efeito aqui */ }
+  /** Troca todo o banco pelo arquivo recebido (importar dados de outro computador). */
+  substituir(buf) { const novo = new SQL.Database(buf); novo.exec('SELECT count(*) FROM sqlite_master'); this.db.close(); this.db = novo; this.salvarAgora(); }
   exec(sql) { this.db.exec(sql); this.agendarSalvar(); }
   prepare(sql) {
     const banco = this;

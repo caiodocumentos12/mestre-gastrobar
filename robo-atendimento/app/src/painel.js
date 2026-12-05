@@ -3,8 +3,9 @@ import express from 'express';
 import { createRequire } from 'node:module';
 import crypto from 'node:crypto';
 import path from 'node:path';
+import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { db, lerConfig, salvarConfig, lerValor, gravarValor, registrarEvento } from './db.js';
+import { db, pastaDados, lerConfig, salvarConfig, lerValor, gravarValor, registrarEvento } from './db.js';
 import { horariosLivres, criarAgendamento, mudarStatus, paraHora, paraMin, dataBonita, textoAgendamento, momento, gradeDoDia, alternarJanela } from './agenda.js';
 import { estado, enviar, desconectarWhatsApp, codigoPorTelefone } from './whatsapp.js';
 import { processar } from './atendimento.js';
@@ -156,6 +157,24 @@ export function iniciarPainel() {
   });
   app.delete('/api/caixa/:id', (req, res) => {
     try { estornar(Number(req.params.id)); res.json({ ok: true }); } catch (e) { res.status(400).json({ erro: e.message }); }
+  });
+
+  // ---------- levar os dados para outro computador / servidor ----------
+  app.get('/api/dados/exportar', (req, res) => {
+    res.setHeader('Content-Type', 'application/octet-stream');
+    res.setHeader('Content-Disposition', 'attachment; filename="dados-robo.db"');
+    res.send(Buffer.from(db.db.export()));
+  });
+  app.post('/api/dados/importar', express.raw({ type: 'application/octet-stream', limit: '200mb' }), (req, res) => {
+    const buf = req.body;
+    if (!Buffer.isBuffer(buf) || buf.length < 100 || buf.subarray(0, 15).toString() !== 'SQLite format 3') return res.status(400).json({ erro: 'Esse arquivo não é uma cópia dos dados do robô.' });
+    try {
+      const pasta = path.join(pastaDados, 'copias-de-seguranca'); fs.mkdirSync(pasta, { recursive: true });
+      fs.writeFileSync(path.join(pasta, `antes-de-importar-${Date.now()}.db`), Buffer.from(db.db.export()));
+      db.substituir(buf);
+      registrarEvento('sistema', 'Dados importados de outro computador');
+      res.json({ ok: true });
+    } catch (e) { res.status(400).json({ erro: `Não consegui importar: ${e.message}` }); }
   });
 
   // ---------- fichas dos pacientes ----------
