@@ -1,0 +1,92 @@
+// Cálculo de horários livres e criação de agendamentos
+import { db, lerConfig, registrarEvento } from './db.js';
+
+export const DIAS = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
+
+export const paraMin = (hhmm) => { const [h, m] = hhmm.split(':').map(Number); return h * 60 + m; };
+export const paraHora = (min) => `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`;
+export const dataStr = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+export const deStr = (s) => { const [a, m, d] = s.split('-').map(Number); return new Date(a, m - 1, d); };
+export const dataBonita = (s) => { const d = deStr(s); const dia = DIAS[d.getDay()]; return `${dia[0].toUpperCase() + dia.slice(1)}, ${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`; };
+export const dinheiro = (v) => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+export const momento = (data, min) => { const d = deStr(data); d.setMinutes(min); return d; };
+
+/** Horas antes do atendimento em que o cliente recebe lembrete (ex.: [24, 2]). */
+export function horasLembretes(cfg = lerConfig()) {
+  const l = Array.isArray(cfg.lembretes_horas) ? cfg.lembretes_horas : [cfg.lembrete_horas_antes || 24];
+  return [...new Set(l.map(Number).filter((h) => h > 0))].sort((a, b) => b - a);
+}
+
+export function procedimentosAtivos(cfg = lerConfig()) {
+  return cfg.procedimentos.filter((p) => p.ativo !== false);
+}
+
+/** Lista os inícios (em minutos) livres numa data para uma duração. */
+export function horariosLivres(data, duracao, { ignorarId = null, cfg = lerConfig() } = {}) {
+  const periodos = cfg.horarios[String(deStr(data).getDay())] || [];
+  const ags = db.prepare("SELECT id,inicio,fim FROM agendamentos WHERE data=? AND status NOT IN ('cancelado')").all(data)
+    .filter((a) => a.id !== ignorarId);
+  const bloq = db.prepare('SELECT inicio,fim FROM bloqueios WHERE data=?').all(data);
+  const agora = new Date();
+  const limite = new Date(agora.getTime() + (cfg.antecedencia_minima_minutos || 0) * 60000);
+  const passo = cfg.intervalo_minutos || 30;
+  const livres = [];
+  for (const [a, b] of periodos) {
+    const ini = paraMin(a), fimP = paraMin(b);
+    for (let t = ini; t + duracao <= fimP; t += passo) {
+      const f = t + duracao;
+      if (momento(data, t) < limite) continue;
+      if (bloq.some((x) => t < x.fim && f > x.inicio)) continue;
+      const ocupados = ags.filter((x) => t < x.fim && f > x.inicio).length;
+      if (ocupados >= (cfg.profissionais || 1)) continue;
+      livres.push(t);
+    }
+  }
+  return livres;
+}
+
+/** Próximos dias que têm pelo menos um horário livre. */
+export function diasDisponiveis(duracao, qtd = 6, cfg = lerConfig()) {
+  const dias = [];
+  const d = new Date(); d.setHours(0, 0, 0, 0);
+  for (let i = 0; i <= (cfg.dias_a_frente || 14) && dias.length < qtd; i++) {
+    const s = dataStr(d);
+    if (horariosLivres(s, duracao, { cfg }).length) dias.push(s);
+    d.setDate(d.getDate() + 1);
+  }
+  return dias;
+}
+
+/** Medidas do procedimento (ex.: 1,5 ml = R$ 900). */
+export const medidasDe = (proc) => (Array.isArray(proc?.medidas) ? proc.medidas.filter((m) => m && m.nome) : []);
+export const nomeProc = (a) => `${a.procedimento}${a.medida ? ` — ${a.medida}` : ''}`;
+
+export function criarAgendamento({ data, inicio, procedimento, medida = null, cliente_nome, cliente_jid, cliente_tel, origem = 'whatsapp', obs = null }) {
+  const cfg = lerConfig();
+  const proc = cfg.procedimentos.find((p) => p.nome === procedimento);
+  if (!proc) throw new Error('Procedimento não encontrado');
+  const medidas = medidasDe(proc);
+  const med = medida ? medidas.find((m) => m.nome === medida) : null;
+  if (medidas.length && !med) throw new Error('Escolha a medida do procedimento.');
+  const preco = med ? Number(med.preco) || 0 : proc.preco;
+  if (!horariosLivres(data, proc.duracao, { cfg }).includes(inicio) && origem !== 'painel') {
+    throw new Error('HORARIO_OCUPADO');
+  }
+  // Lembretes cuja janela já passou na hora de marcar não são enviados (ex.: marcou para daqui a 5h → não manda o de 24h)
+  const horasAte = (momento(data, inicio) - new Date()) / 3600000;
+  const jaPassou = horasLembretes(cfg).filter((h) => horasAte <= h + 0.5);
+  const r = db.prepare(`INSERT INTO agendamentos(data,inicio,fim,procedimento,medida,preco,cliente_nome,cliente_jid,cliente_tel,origem,lembretes_enviados,obs)
+    VALUES(?,?,?,?,?,?,?,?,?,?,?,?)`).run(data, inicio, inicio + proc.duracao, proc.nome, med ? med.nome : null, preco, cliente_nome, cliente_jid, cliente_tel, origem, JSON.stringify(jaPassou), obs);
+  const ag = db.prepare('SELECT * FROM agendamentos WHERE id=?').get(r.lastInsertRowid);
+  if (origem !== 'teste') registrarEvento('novo', `Novo agendamento: ${cliente_nome} — ${proc.nome}${med ? ` ${med.nome}` : ''} em ${dataBonita(data)} às ${paraHora(inicio)}`);
+  return ag;
+}
+
+export function mudarStatus(id, status) {
+  db.prepare('UPDATE agendamentos SET status=? WHERE id=?').run(status, id);
+  return db.prepare('SELECT * FROM agendamentos WHERE id=?').get(id);
+}
+
+export function textoAgendamento(a) {
+  return `*${nomeProc(a)}*\n📅 ${dataBonita(a.data)} às *${paraHora(a.inicio)}*\n👤 ${a.cliente_nome || 'Cliente'}`;
+}
