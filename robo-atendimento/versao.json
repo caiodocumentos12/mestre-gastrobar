@@ -1,7 +1,7 @@
 {
- "versao": "2.1.9",
+ "versao": "2.2.0",
  "minimoInstalador": "1.8.0",
- "notas": "Nova aba Fichas: ficha do paciente com dados, alergias, prescrições, recomendações e anotações, busca por nome ou telefone, impressão e botão Ficha na agenda.",
+ "notas": "Botões para levar os dados para o servidor (Ajustes > Baixar meus dados / Carregar dados).",
  "arquivos": [
   {
    "c": "src/agenda.js",
@@ -17,7 +17,7 @@
   },
   {
    "c": "src/banco.js",
-   "sha": "1e663e21847bd3b93ba1dad4a7008abbadc5ea985bdc1f08b322a6bcff565d24"
+   "sha": "c485ca5e2de2838c49d87f365f24ff0d7d27d414533b1aedd7f0c15aa190ce6a"
   },
   {
    "c": "src/caixa.js",
@@ -45,7 +45,7 @@
   },
   {
    "c": "src/painel.js",
-   "sha": "798e8668cc77910d6dc238d9ba6c3eae9dfe462113ab294722da604eb316d8cf"
+   "sha": "a806fa3262ecff0cd0ccf19e20ad6ed723ffad8c575cc21be86f72748cb1e338"
   },
   {
    "c": "src/redefinir-senha.js",
@@ -69,11 +69,11 @@
   },
   {
    "c": "public/app.js",
-   "sha": "263f5cadfea3f94a406fe8c7233af7d3866a76652c5f3b77cfa68964bc33ace0"
+   "sha": "9c850ce20a7458b5f53bf5024fa0aa8cd4b367c1b68b265edd29b9032ec49eda"
   },
   {
    "c": "public/estilo.css",
-   "sha": "796c7f08902f29c6b7fa0083a09e4d292b4c31ac3d357562a12d797c15de9f41"
+   "sha": "5f384553cd7fe216f7c96da6e833ea9873f7200fab0846e5d0c0d1ece8615e28"
   },
   {
    "c": "public/icone.svg",
@@ -81,7 +81,7 @@
   },
   {
    "c": "public/index.html",
-   "sha": "7b0ba0a0efc03489b93dba1623668d7d54d8f5bc37bcd4ead34575ab7113bfe5"
+   "sha": "64d231b80f409fc746852b80ecb9f626c0d6e2f54789f18aa1bc363c455eac15"
   },
   {
    "c": "public/manifest.json",
