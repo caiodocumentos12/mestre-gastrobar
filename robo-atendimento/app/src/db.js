@@ -98,6 +98,17 @@ if (!db.prepare("SELECT valor FROM config WHERE chave='solta_pausas_v1'").get())
   db.prepare("INSERT INTO config(chave,valor) VALUES('solta_pausas_v1','true') ON CONFLICT(chave) DO NOTHING").run();
 }
 
+// ---------- 2.1.6: procedimentos personalizados começam marcados como "valor após avaliação" ----------
+if (!db.prepare("SELECT valor FROM config WHERE chave='sob_avaliacao_v1'").get()) {
+  const l = db.prepare("SELECT valor FROM config WHERE chave='geral'").get();
+  if (l) {
+    const g = JSON.parse(l.valor);
+    if (Array.isArray(g.procedimentos)) for (const p of g.procedimentos) if (/terapia regenerativa capilar|bioestimula/i.test(p.nome) && p.sob_avaliacao === undefined) p.sob_avaliacao = true;
+    db.prepare("UPDATE config SET valor=? WHERE chave='geral'").run(JSON.stringify(g));
+  }
+  db.prepare("INSERT INTO config(chave,valor) VALUES('sob_avaliacao_v1','true') ON CONFLICT(chave) DO NOTHING").run();
+}
+
 export function lerConfig() {
   const linha = db.prepare("SELECT valor FROM config WHERE chave='geral'").get();
   const salva = linha ? JSON.parse(linha.valor) : {};

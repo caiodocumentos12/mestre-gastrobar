@@ -39,6 +39,7 @@ function textoHorarioFuncionamento(cfg) {
 }
 
 function precoTexto(p) {
+  if (p.sob_avaliacao) return 'valor após avaliação';
   const meds = medidasDe(p);
   if (meds.length) return `a partir de ${dinheiro(Math.min(...meds.map((m) => Number(m.preco) || 0)))}`;
   return p.preco ? dinheiro(p.preco) : 'consulte';
@@ -131,6 +132,10 @@ export async function processar({ jid, texto, nomeWhats = null, tel = null }) {
       const p = procs[procIdx];
       salvar({ etapa: 'menu', oferta: procIdx });
       const meds = medidasDe(p);
+      if (p.sob_avaliacao) {
+        responder(`*${p.nome}* ✨ (cerca de ${p.duracao} min)\n\nEsse procedimento é personalizado para cada pessoa, então o *valor fica disponível após a avaliação* com a ${cfg.empresa}. 💜\n\nQuer que eu veja um horário para você?`);
+        return;
+      }
       responder(meds.length
         ? `*${p.nome}* ✨ (cerca de ${p.duracao} min)\n\n${meds.map((m) => `• ${m.nome}: ${dinheiro(m.preco)}`).join('\n')}\n\nQuer que eu veja um horário para você? 😊`
         : `*${p.nome}*: ${p.preco ? dinheiro(p.preco) : 'valor sob consulta'} (cerca de ${p.duracao} min) ✨\n\nQuer que eu veja um horário para você? 😊`);
@@ -463,6 +468,11 @@ export function processarDona(texto) {
     registrarEvento(veio ? 'confirmado' : 'cancelado', `${ag.cliente_nome} ${veio ? 'foi atendida' : 'faltou'} (${paraHora(ag.inicio)})`);
     const obrigado = veio && ag.cliente_jid && !ag.cliente_jid.endsWith('@simulacao') ? montar(cfg, 'obrigado', { nome: ag.cliente_nome, ag }) : '';
     if (obrigado) { salvarContato(ag.cliente_jid, { estado: JSON.stringify({ etapa: 'menu' }) }); saida.push({ jid: ag.cliente_jid, texto: obrigado }); }
+    if (veio && !ag.pago && !(Number(ag.preco) > 0)) {
+      salvarContato(jid, { estado: JSON.stringify({ etapa: 'valor_pago', id: ag.id }) });
+      saida.push({ jid, texto: `✔️ Anotado: *${ag.cliente_nome}* foi atendida.\n\n💰 *Qual foi o valor do procedimento?*\n\n_Responda só o valor, tipo: 350 ou 1.200,50_` });
+      return saida;
+    }
     if (veio && !ag.pago) {
       salvarContato(jid, { estado: JSON.stringify({ etapa: 'pagamento', id: ag.id }) });
       saida.push({ jid, texto: `✔️ Anotado: *${ag.cliente_nome}* foi atendida.\n\n💰 *Como ela pagou?* (${dinheiro(ag.preco)})\n\n${NUM[1]} Pix\n${NUM[2]} Dinheiro\n${NUM[3]} Cartão de débito\n${NUM[4]} Cartão de crédito\n${NUM[5]} Ainda não pagou\n\n_Se o valor foi diferente, ajuste depois no Caixa do painel._` });
@@ -474,6 +484,18 @@ export function processarDona(texto) {
       saida.push({ jid: ag.cliente_jid, texto: montar(cfg, 'falta', { nome: ag.cliente_nome, ag }) });
       saida.push({ jid, texto: 'Mandei uma mensagem para ela oferecendo remarcar. 😉' });
     }
+    return saida;
+  }
+  if (est?.etapa === 'valor_pago') {
+    const m = String(texto).replace(/r\$|\s/gi, '').match(/^\d[\d.,]*$/);
+    if (!m) { saida.push({ jid, texto: 'Me diga só o valor, por favor. Ex.: 350 ou 1.200,50' }); return saida; }
+    const bruto = m[0];
+    const valor = Number(bruto.includes(',') ? bruto.replace(/\./g, '').replace(',', '.') : /^\d{1,3}(\.\d{3})+$/.test(bruto) ? bruto.replace(/\./g, '') : bruto);
+    const ag = db.prepare('SELECT * FROM agendamentos WHERE id=?').get(est.id);
+    if (!ag || !(valor > 0)) { salvarContato(jid, { estado: null }); return saida; }
+    db.prepare('UPDATE agendamentos SET preco=? WHERE id=?').run(valor, ag.id);
+    salvarContato(jid, { estado: JSON.stringify({ etapa: 'pagamento', id: ag.id }) });
+    saida.push({ jid, texto: `💰 *Como ela pagou?* (${dinheiro(valor)})\n\n${NUM[1]} Pix\n${NUM[2]} Dinheiro\n${NUM[3]} Cartão de débito\n${NUM[4]} Cartão de crédito\n${NUM[5]} Ainda não pagou` });
     return saida;
   }
   if (est?.etapa === 'pagamento' && num >= 1 && num <= 5) {
