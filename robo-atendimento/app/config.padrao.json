@@ -1,0 +1,203 @@
+{
+  "empresa": "Dra. Marilene Noleto",
+  "endereco": "Av. Paraná, Qd. 11, Lt. 14 - Setor Eliziário, São Miguel do Araguaia - GO",
+  "telefone_dona": "5563900000000",
+  "porta": 3737,
+  "intervalo_minutos": 30,
+  "profissionais": 1,
+  "antecedencia_minima_minutos": 60,
+  "dias_a_frente": 14,
+  "lembretes_horas": [
+    24,
+    2
+  ],
+  "perguntar_presenca": true,
+  "avisar_cliente_falta": true,
+  "resumo_diario_hora": "07:00",
+  "pausa_atendente_horas": 4,
+  "horarios": {
+    "0": [],
+    "1": [
+      [
+        "08:00",
+        "11:00"
+      ],
+      [
+        "14:00",
+        "18:00"
+      ]
+    ],
+    "2": [
+      [
+        "08:00",
+        "11:00"
+      ],
+      [
+        "18:00",
+        "20:00"
+      ]
+    ],
+    "3": [
+      [
+        "18:00",
+        "20:00"
+      ]
+    ],
+    "4": [
+      [
+        "14:30",
+        "18:00"
+      ]
+    ],
+    "5": [
+      [
+        "14:00",
+        "18:00"
+      ]
+    ],
+    "6": [
+      [
+        "08:00",
+        "10:00"
+      ]
+    ]
+  },
+  "procedimentos": [
+    {
+      "nome": "Avaliação",
+      "duracao": 30,
+      "preco": 0,
+      "ativo": true,
+      "apelidos": "avaliacao, avaliar, consulta"
+    },
+    {
+      "nome": "Tirzepatida (emagrecimento)",
+      "duracao": 30,
+      "preco": 139.99,
+      "ativo": true,
+      "apelidos": "tirzepatida, tirzepatid, mounjaro, emagrecer, emagrecimento, caneta, dose",
+      "medidas": [
+        {
+          "nome": "Dose de 2,5 mg",
+          "preco": 139.99
+        },
+        {
+          "nome": "Dose de 5,0 mg",
+          "preco": 239.99
+        },
+        {
+          "nome": "Protocolo de 20 mg",
+          "preco": 749.99
+        }
+      ]
+    },
+    {
+      "nome": "Protocolo regenerativo (GHK-Cu)",
+      "duracao": 60,
+      "preco": 0,
+      "ativo": true,
+      "apelidos": "regenerativo, ghk, ghk-cu, peptideo, peptidico"
+    },
+    {
+      "nome": "Terapia regenerativa capilar",
+      "duracao": 60,
+      "preco": 0,
+      "ativo": true,
+      "apelidos": "terapia capilar, regenerativa capilar, queda de cabelo"
+    },
+    {
+      "nome": "Protocolo de bioestimulação capilar",
+      "duracao": 60,
+      "preco": 0,
+      "ativo": true,
+      "apelidos": "bioestimulacao capilar, capilar, cabelo"
+    },
+    {
+      "nome": "Lipo enzimática",
+      "duracao": 60,
+      "preco": 0,
+      "ativo": true,
+      "apelidos": "lipo enzimatica, enzimatica, lipo"
+    },
+    {
+      "nome": "Lipo de papada",
+      "duracao": 60,
+      "preco": 0,
+      "ativo": true,
+      "apelidos": "papada, lipo de papada"
+    },
+    {
+      "nome": "Intradermoterapia",
+      "duracao": 60,
+      "preco": 0,
+      "ativo": true,
+      "apelidos": "intradermo, intradermoterapia, mesoterapia"
+    },
+    {
+      "nome": "Microagulhamento",
+      "duracao": 60,
+      "preco": 0,
+      "ativo": true,
+      "apelidos": "micro, microagulhamento"
+    },
+    {
+      "nome": "Skinbooster",
+      "duracao": 60,
+      "preco": 0,
+      "ativo": true,
+      "apelidos": "skinbooster, skin booster, hidratacao injetavel"
+    },
+    {
+      "nome": "Limpeza de pele avançada",
+      "duracao": 60,
+      "preco": 0,
+      "ativo": true,
+      "apelidos": "limpeza, limpeza de pele"
+    },
+    {
+      "nome": "Protocolo para lipedema (celulite)",
+      "duracao": 60,
+      "preco": 0,
+      "ativo": true,
+      "apelidos": "lipedema, celulite"
+    },
+    {
+      "nome": "Gordura localizada",
+      "duracao": 60,
+      "preco": 0,
+      "ativo": true,
+      "apelidos": "gordura localizada, gordura, barriga"
+    },
+    {
+      "nome": "Suplementação",
+      "duracao": 30,
+      "preco": 0,
+      "ativo": true,
+      "apelidos": "suplementacao, suplemento, soro, vitamina"
+    },
+    {
+      "nome": "HIFU facial (Ultrassom Ultramed Intimy)",
+      "duracao": 60,
+      "preco": 0,
+      "ativo": true,
+      "apelidos": "hifu facial, ultrassom facial, full face, rugas, linhas finas, flacidez facial"
+    },
+    {
+      "nome": "HIFU corporal (Ultrassom Ultramed Intimy)",
+      "duracao": 60,
+      "preco": 0,
+      "ativo": true,
+      "apelidos": "hifu corporal, ultrassom corporal, abdomen, flancos, bracos, coxas, culote"
+    },
+    {
+      "nome": "HIFU íntimo (Ultrassom Ultramed Intimy)",
+      "duracao": 60,
+      "preco": 0,
+      "ativo": true,
+      "apelidos": "hifu intimo, ultrassom intimo, rejuvenescimento intimo, harmonizacao intima"
+    }
+  ],
+  "ia_ligada": false,
+  "ia_chave": "",
+  "ia_informacoes": "Dra. Marilene Noleto, Biomédica Esteta, CRBM 01804. Clínica Sublime Saúde - Estética Avançada, Av. Paraná, Qd. 11, Lt. 14, Setor Eliziário, São Miguel do Araguaia - GO. WhatsApp (62) 98310-2101. Black Friday durante todo o mês: Tirzepatida (emagrecimento com saúde, com acompanhamento profissional) dose de 2,5 mg R$ 139,99; dose de 5,0 mg R$ 239,99; protocolo de 20 mg R$ 749,99. Uso mediante avaliação e prescrição. Novidade: Ultrassom macro e microfocado (HIFU) Ultramed Intimy facial, corporal e íntimo."
+}
