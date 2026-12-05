@@ -1,7 +1,7 @@
 {
- "versao": "2.1.4",
+ "versao": "2.1.5",
  "minimoInstalador": "1.8.0",
- "notas": "Nova opção 5 - Outros assuntos: a cliente fala direto com a Dra. Marilene e o robô fica quieto com ela por 24 horas.",
+ "notas": "Corrige o robô ficando mudo depois de mandar aviso pelo painel (cancelamento, lembrete, horário marcado).",
  "arquivos": [
   {
    "c": "src/agenda.js",
@@ -25,7 +25,7 @@
   },
   {
    "c": "src/db.js",
-   "sha": "8fbfc638e459441f958c47565baa07f03adb3cdb41dbcc930e3098e0d30be450"
+   "sha": "a277cbdc070d9cfd42d5fe93a171742c8d8684f98dc7b6c9972a4a603d5fec8d"
   },
   {
    "c": "src/entender.js",
@@ -61,7 +61,7 @@
   },
   {
    "c": "src/whatsapp.js",
-   "sha": "63891b9b423c373b157d997aa728ab05a195b8abd2b3a5afdf3e2eb711dfb07f"
+   "sha": "1071cb5c4088ca30ace29f09eddeb4b1e8b52170d6a20a0962eca31bdf564d66"
   },
   {
    "c": "public/app.js",
