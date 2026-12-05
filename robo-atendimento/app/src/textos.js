@@ -7,6 +7,7 @@ export const MENSAGENS_PADRAO = {
   lembrete_vespera: 'Oi, {nome}! 😊 Passando para lembrar do seu horário {quando} com *{empresa}*:\n\n{agendamento}\n📍 {endereco}',
   lembrete_hoje: 'Oi, {nome}! ⏰ Seu horário é hoje às *{hora}*, daqui a pouquinho!\n\n{agendamento}\n📍 {endereco}\n\nTe espero! 💜',
   falta: 'Oi, {nome}! Senti sua falta hoje. 💜\n\nAconteceu algum imprevisto? Se quiser marcar um novo horário, é só responder *1*.',
+  outros: 'Combinado, {nome}! 💜 Vou avisar a *{empresa}* e ela vai te responder pessoalmente por aqui, assim que puder. É só mandar sua mensagem. 😊',
   obrigado: 'Oi, {nome}! Obrigada pela visita hoje 💜 Espero que tenha gostado! Qualquer dúvida sobre os cuidados, é só me chamar por aqui.',
 };
 

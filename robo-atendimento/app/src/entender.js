@@ -88,7 +88,8 @@ export function entender(texto, cfg) {
     nao: /^(nao|n|nao quero|negativo|nenhum|nenhuma)\b/.test(t) || /\b(outro|outra) (horario|dia|data|hora)\b/.test(t),
     intencao: null,
   };
-  if (/\b(remarc|mudar (o )?(meu )?horario|trocar (o )?(meu )?horario|adiar)/.test(t)) r.intencao = 'remarcar';
+  if (/^(5\W*)?(outros?|outros? assuntos?|outra coisa)$/.test(t.trim()) || /\bfalar (direto |pessoalmente )?com (a |o )?(marilene|doutora|dra|dona|atendente|alguem|uma pessoa|voce)\b/.test(t)) r.intencao = 'outros';
+  else if (/\b(remarc|mudar (o )?(meu )?horario|trocar (o )?(meu )?horario|adiar)/.test(t)) r.intencao = 'remarcar';
   else if (/\b(cancel|desmarc)/.test(t)) r.intencao = 'cancelar';
   else if (/\b(meus? (agendamentos?|horarios?)|meu horario|quando (e|eh) (o )?meu|que horas (e|eh) (o )?meu)\b/.test(t)) r.intencao = 'meus';
   else if (/\b(quanto custa|quanto (e|eh|fica|sai|ta)|valor|valores|preco|precos|tabela|orcamento)\b/.test(t)) r.intencao = 'valores';

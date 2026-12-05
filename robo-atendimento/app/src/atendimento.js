@@ -22,7 +22,7 @@ function numero(t) {
 }
 
 function textoMenu(cfg, nome, curto = false) {
-  const opcoes = `${NUM[1]} Agendar um horário\n${NUM[2]} Procedimentos e valores\n${NUM[3]} Endereço e horários\n${NUM[4]} Meus agendamentos`;
+  const opcoes = `${NUM[1]} Agendar um horário\n${NUM[2]} Procedimentos e valores\n${NUM[3]} Endereço e horários\n${NUM[4]} Meus agendamentos\n${NUM[5]} Outros assuntos (falar direto com a ${cfg.empresa})`;
   if (curto) return `Posso te ajudar em mais alguma coisa? 😊\n\n${opcoes}`;
   const ex = procedimentosAtivos(cfg)[0]?.nome?.toLowerCase() || 'um horário';
   return `${montar(cfg, 'saudacao', { nome })}\nAqui é o atendimento de *${cfg.empresa}*.\n\nComo posso te ajudar?\n\n${opcoes}\n\n_Pode responder com o número ou escrever do seu jeito, tipo: "quero marcar ${ex} sexta à tarde"_ 😉`;
@@ -115,6 +115,14 @@ export async function processar({ jid, texto, nomeWhats = null, tel = null }) {
   const naoEntendi = async (repetir) => {
     if (await tentarIA(repetir)) return;
     responder(`${NAO_ENTENDI()} ${repetir}\n\n_Se quiser voltar ao começo, digite *0*._`);
+  };
+
+  /** Opção "Outros": manda UMA mensagem, avisa a dona e o robô fica quieto com essa pessoa. */
+  const falarComDona = () => {
+    responder(montar(cfg, 'outros', { nome: nomeCliente || '' }));
+    avisarDona(`🙋 *${nomeCliente || 'Uma cliente'}* escolheu *Outros assuntos* e quer falar com você pessoalmente.${tel ? `\n\n📞 wa.me/${tel}` : ''}\n\n_O robô não vai responder essa pessoa pelas próximas ${cfg.pausa_outros_horas || 24} horas._`);
+    c = salvarContato(jid, { estado: null, pausado_ate: Date.now() + (cfg.pausa_outros_horas || 24) * 3600000 });
+    est = null;
   };
 
   // ---------------- respostas prontas ----------------
@@ -282,6 +290,7 @@ export async function processar({ jid, texto, nomeWhats = null, tel = null }) {
       if (num === 2) { mostrarValores(null); return saida; }
       if (num === 3) { mostrarEndereco(); return saida; }
       if (num === 4) { meusAgendamentos(); return saida; }
+      if (num === 5 || nlu.intencao === 'outros') { falarComDona(); return saida; }
       if (nlu.intencao === 'valores') { mostrarValores(nlu.procIdx); return saida; }
       if (nlu.intencao === 'endereco') { mostrarEndereco(); return saida; }
       if (['meus', 'cancelar', 'remarcar'].includes(nlu.intencao)) { meusAgendamentos(); return saida; }
