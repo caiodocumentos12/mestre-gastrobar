@@ -9,8 +9,8 @@ import {
   paraHora, dataBonita, dinheiro, textoAgendamento, DIAS, paraMin, dataStr, momento, medidasDe,
 } from './agenda.js';
 
-const NUM = ['0️⃣', '1️⃣', '2️⃣', '3️⃣', '4️⃣', '5️⃣', '6️⃣', '7️⃣', '8️⃣', '9️⃣'];
-const n = (i) => (i < 10 ? NUM[i] : `*${i}*`);
+const NUM = Array.from({ length: 100 }, (_, i) => `*${i}.*`);
+const n = (i) => `*${i}.*`;
 const TEMPO_SESSAO = 30 * 60 * 1000; // conversa parada há 30 min volta ao começo
 
 export const jidDona = (cfg = lerConfig()) => `${String(cfg.telefone_dona).replace(/\D/g, '')}@s.whatsapp.net`;
