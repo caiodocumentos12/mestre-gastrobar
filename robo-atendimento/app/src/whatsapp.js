@@ -14,12 +14,23 @@ export const estado = { conectado: false, qr: null, numero: null, codigo: null }
 let sock = null;
 export const fila = [];
 const enviadasPeloRobo = new Set();
+// Textos que o robô está mandando/mandou há pouco. Serve para reconhecer o "eco" da própria mensagem
+// mesmo quando ele chega antes do WhatsApp devolver o código dela (antes isso pausava a conversa por engano).
+const textosDoRobo = new Map(); // texto -> horário
+const limparTexto = (t) => String(t || '').replace(/\s+/g, ' ').trim();
+function marcarTextoDoRobo(texto) {
+  const agora = Date.now();
+  textosDoRobo.set(limparTexto(texto), agora);
+  for (const [k, t] of textosDoRobo) if (agora - t > 10 * 60000) textosDoRobo.delete(k);
+}
+const foiORobo = (msg, texto) => enviadasPeloRobo.has(msg.key.id) || (texto && textosDoRobo.has(limparTexto(texto)));
 
 const soDigitos = (j) => (j && j.endsWith('@s.whatsapp.net') ? j.split('@')[0].split(':')[0] : null);
 
 export async function enviar(jid, texto) {
   if (!jid) return;
   if (!estado.conectado || !sock) { fila.push({ jid, texto }); return; }
+  marcarTextoDoRobo(texto);
   try {
     const r = await sock.sendMessage(jid, { text: texto });
     if (r?.key?.id) { enviadasPeloRobo.add(r.key.id); if (enviadasPeloRobo.size > 2000) enviadasPeloRobo.clear(); }
@@ -93,14 +104,14 @@ async function tratarMensagem(msg) {
   // Mensagens da dona (Marilene) — inclusive quando o número dos avisos é o mesmo do robô
   const daDona = (!msg.key.fromMe && tel && tel === dona) || (msg.key.fromMe && conversaComigoMesmo && dona === estado.numero);
   if (daDona) {
-    if (enviadasPeloRobo.has(msg.key.id)) return;
+    if (foiORobo(msg, texto)) return;
     for (const r of processarDona(texto)) { await enviar(r.jid, r.texto); await esperar(500); }
     return;
   }
 
   // A atendente respondeu manualmente pelo celular → robô fica quieto nessa conversa
   if (msg.key.fromMe) {
-    if (!enviadasPeloRobo.has(msg.key.id) && !conversaComigoMesmo) {
+    if (!foiORobo(msg, texto) && !conversaComigoMesmo) {
       salvarContato(jid, { estado: null, pausado_ate: Date.now() + (cfg.pausa_atendente_horas || 4) * 3600000 });
     }
     return;

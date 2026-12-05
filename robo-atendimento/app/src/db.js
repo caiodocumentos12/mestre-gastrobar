@@ -92,6 +92,12 @@ const padrao = JSON.parse(fs.readFileSync(path.join(raiz, 'config.padrao.json'),
   }
 }
 
+// ---------- 2.1.5: solta as conversas que ficaram pausadas por engano (eco da mensagem do robô) ----------
+if (!db.prepare("SELECT valor FROM config WHERE chave='solta_pausas_v1'").get()) {
+  db.prepare('UPDATE contatos SET pausado_ate=0 WHERE pausado_ate > 0').run();
+  db.prepare("INSERT INTO config(chave,valor) VALUES('solta_pausas_v1','true') ON CONFLICT(chave) DO NOTHING").run();
+}
+
 export function lerConfig() {
   const linha = db.prepare("SELECT valor FROM config WHERE chave='geral'").get();
   const salva = linha ? JSON.parse(linha.valor) : {};
