@@ -1,0 +1,91 @@
+{
+ "versao": "2.1.1",
+ "minimoInstalador": "1.8.0",
+ "notas": "Horários e procedimentos reais da Dra. Marilene, Black Friday da Tirzepatida (2,5 / 5,0 / 20 mg), produtos avulsos no caixa e medidas com preços diferentes.",
+ "arquivos": [
+  {
+   "c": "src/agenda.js",
+   "sha": "8de4022ef8f745be39df863147e848609ed20186e5ce10ac12e15f681c6d7bba"
+  },
+  {
+   "c": "src/atendimento.js",
+   "sha": "690c26384ae5e6d4ad06ce513dd82834421410518e42e7593ada96b5ad7ad5cc"
+  },
+  {
+   "c": "src/atualizador.js",
+   "sha": "8e7569d928110ba735a6f7cb517356f928676401ecc44c6d3840f45c4b06e6ce"
+  },
+  {
+   "c": "src/banco.js",
+   "sha": "1e663e21847bd3b93ba1dad4a7008abbadc5ea985bdc1f08b322a6bcff565d24"
+  },
+  {
+   "c": "src/caixa.js",
+   "sha": "fc81c5d63dedba806652eca00f7c2c6e5f18b93e6ba1e2df43847533604d4fc8"
+  },
+  {
+   "c": "src/db.js",
+   "sha": "8fbfc638e459441f958c47565baa07f03adb3cdb41dbcc930e3098e0d30be450"
+  },
+  {
+   "c": "src/entender.js",
+   "sha": "004553370ff78fcce2aeb40adb6676d6825327a15dd5994c7aa01efdec1fa567"
+  },
+  {
+   "c": "src/ia.js",
+   "sha": "7daa3e87c1491ac09c19059ebb5878b21ee4573bbb54ff6041e9e6583c71b34a"
+  },
+  {
+   "c": "src/index.js",
+   "sha": "e400b6294a9f97736f215c85785f9b312ea64d63b194ef11e87a55a39856712e"
+  },
+  {
+   "c": "src/painel.js",
+   "sha": "1b0502f683ac265baf9f00c5dfaaa3dcdd9910dc90ffd912f5aa3624204dfee8"
+  },
+  {
+   "c": "src/redefinir-senha.js",
+   "sha": "d1c61b6d4ffab19b5ba315d6b2e9dbb22b731761f39e4be2cae9c697909fef0f"
+  },
+  {
+   "c": "src/remoto.js",
+   "sha": "784c4a16b4f1498cbd237b1becc34e20debd0e5dbb8a82cc36290856cf051fd9"
+  },
+  {
+   "c": "src/tarefas.js",
+   "sha": "778284cfd31d53405d0dee280ecae98627ae0056f70c280b8693d36837e71853"
+  },
+  {
+   "c": "src/textos.js",
+   "sha": "2748009e67d412d26b713db4f8606d0b8c7c85028f6cf73b7c1552c890d6844c"
+  },
+  {
+   "c": "src/whatsapp.js",
+   "sha": "63891b9b423c373b157d997aa728ab05a195b8abd2b3a5afdf3e2eb711dfb07f"
+  },
+  {
+   "c": "public/app.js",
+   "sha": "3ab25b59f4839abee1e8ddfb704fcd7026ebdf05f82634d83aced602d51f3080"
+  },
+  {
+   "c": "public/estilo.css",
+   "sha": "554fbdb8740ab7029dcb27e58370b0bb407940d5e57a7a62a50d70d91aef954b"
+  },
+  {
+   "c": "public/icone.svg",
+   "sha": "20d663431be7575813c493a0c9a87c7158bac107d8cd7c8ff9610776e59222eb"
+  },
+  {
+   "c": "public/index.html",
+   "sha": "b68622cf891d5b60d0fb89a7ef1a72fcd3f63c417132d7ba8459a2be142c5dbd"
+  },
+  {
+   "c": "public/manifest.json",
+   "sha": "505a57776b8932ef2fa06e32d5dcf55ca67fc67ccf1004174c3f401696eb9075"
+  },
+  {
+   "c": "config.padrao.json",
+   "sha": "86dcc1308d130b00e7b5df5527715295cc4f024aa398bba37c5e482e2c2bd8d3"
+  }
+ ]
+}
