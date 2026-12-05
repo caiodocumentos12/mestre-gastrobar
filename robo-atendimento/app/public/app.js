@@ -286,17 +286,33 @@ function addLinhaProc(p = { nome: '', duracao: 30, preco: 0, ativo: true, apelid
     <div class="proc-linha"><input class="pNome" value="${esc(p.nome)}" placeholder="Nome do procedimento"><input class="pApelidos" value="${esc(p.apelidos || '')}" placeholder="ex.: botox">
     <input class="pDur" type="number" min="5" step="5" value="${p.duracao}"><input class="pPreco" type="number" min="0" step="0.01" value="${p.preco}">
     <input class="pAtivo" type="checkbox" ${p.ativo !== false ? 'checked' : ''}>
-    <input class="pMedidas" value="${esc((p.medidas || []).map((m) => `${m.nome} = ${String(m.preco).replace('.', ',')}`).join('; '))}" placeholder="Medidas e preços (opcional) — ex.: 1,5 ml = 900; 2,5 ml = 1300"></div>`);
+    <div class="pDoses">
+      <div class="doses-lista">${(p.medidas || []).map(linhaDose).join('')}</div>
+      <button type="button" class="botao-leve add-dose">+ Adicionar dose / medida</button>
+    </div></div>`);
 }
+function linhaDose(m = { nome: '', preco: '' }) {
+  return `<div class="dose-linha"><input class="dNome" value="${esc(m.nome)}" placeholder="Dose ou medida (ex.: Dose de 2,5 mg)">
+    <span class="dRs">R$</span><input class="dPreco" type="number" min="0" step="0.01" value="${m.preco}" placeholder="Preço">
+    <button type="button" class="tirar-dose" title="Remover esta dose">✕</button></div>`;
+}
+$('#cfgProcs').addEventListener('click', (e) => {
+  if (e.target.classList.contains('add-dose')) {
+    const lista = e.target.parentElement.querySelector('.doses-lista');
+    lista.insertAdjacentHTML('beforeend', linhaDose());
+    lista.lastElementChild.querySelector('.dNome').focus();
+  }
+  if (e.target.classList.contains('tirar-dose')) e.target.closest('.dose-linha').remove();
+});
 $('#addProc').addEventListener('click', () => addLinhaProc());
-function lerMedidas(txt, nomeProc) {
-  return String(txt || '').split(/[;\n]+/).map((x) => x.trim()).filter(Boolean).map((x) => {
-    const m = x.match(/^(.+?)\s*[=:]\s*R?\$?\s*([\d.,]+)$/i);
-    if (!m) throw new Error(`Medida inválida em "${nomeProc}": "${x}". Use assim: 1,5 ml = 900`);
-    const bruto = m[2];
-    const valor = Number(bruto.includes(',') ? bruto.replace(/\./g, '').replace(',', '.') : /^\d{1,3}(\.\d{3})+$/.test(bruto) ? bruto.replace(/\./g, '') : bruto);
-    return { nome: m[1].trim(), preco: valor };
-  });
+function lerMedidas(linha, nomeProc) {
+  return [...linha.querySelectorAll('.dose-linha')].map((d) => ({ nome: d.querySelector('.dNome').value.trim(), preco: d.querySelector('.dPreco').value }))
+    .filter((m) => m.nome || m.preco !== '')
+    .map((m) => {
+      if (!m.nome) throw new Error(`Falta o nome de uma dose em "${nomeProc}".`);
+      if (m.preco === '' || Number(m.preco) < 0) throw new Error(`Falta o preço da dose "${m.nome}" em "${nomeProc}".`);
+      return { nome: m.nome, preco: Number(m.preco) };
+    });
 }
 $('#msgOriginais').addEventListener('click', () => {
   if (!confirm('Voltar todas as mensagens ao texto original? (Só vale depois de clicar em Salvar ajustes.)')) return;
@@ -314,7 +330,7 @@ $('#formAjustes').addEventListener('submit', async (e) => {
     const procedimentos = [...$$('.proc-linha')].map((l) => ({
       nome: l.querySelector('.pNome').value.trim(), duracao: Number(l.querySelector('.pDur').value),
       preco: Number(l.querySelector('.pPreco').value), ativo: l.querySelector('.pAtivo').checked, apelidos: l.querySelector('.pApelidos').value.trim(),
-      medidas: lerMedidas(l.querySelector('.pMedidas').value, l.querySelector('.pNome').value),
+      medidas: lerMedidas(l, l.querySelector('.pNome').value),
     })).filter((p) => p.nome);
     const mensagens = {};
     for (const k of Object.keys(config.mensagens_padrao || {})) { const el = $(`#msg-${k}`); if (el) mensagens[k] = el.value.trim() || (k === 'obrigado' ? '' : config.mensagens_padrao[k]); }

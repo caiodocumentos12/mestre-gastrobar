@@ -214,3 +214,13 @@ textarea { font: inherit; width: 100%; padding: 10px 12px; border: 1px solid var
 .opcoes-chat { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .opcao-num { min-width: 36px; height: 36px; border-radius: 10px; border: 1px solid #c9a227; background: #fff; color: #5a1e2e; font-weight: 700; font-size: 15px; cursor: pointer; }
 .opcao-num:hover { background: #c9a227; color: #fff; }
+
+/* doses / medidas de cada procedimento */
+.proc-linha .pDoses { grid-column: 1 / -1; margin: 2px 0 12px; padding-left: 12px; border-left: 3px solid #e9d9a8; }
+.dose-linha { display: grid; grid-template-columns: 1fr auto 110px 34px; gap: 6px; align-items: center; margin-bottom: 6px; }
+.dose-linha .dRs { color: #7a5b2e; font-weight: 600; }
+.tirar-dose { height: 34px; border-radius: 8px; border: 1px solid #e3c4c4; background: #fff5f5; color: #a33; cursor: pointer; }
+.add-dose { font-size: .9em; padding: 6px 10px; }
+.pDoses button.add-dose { background: #fff; color: #5a1e2e; border: 1px dashed #c9a227; width: auto; }
+.pDoses button.add-dose:hover { background: #fbf4e0; }
+.pDoses button.tirar-dose { background: #fff5f5; color: #a33; border: 1px solid #e3c4c4; width: 34px; padding: 0; }
