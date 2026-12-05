@@ -5,7 +5,7 @@ import crypto from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { db, lerConfig, salvarConfig, lerValor, gravarValor, registrarEvento } from './db.js';
-import { horariosLivres, criarAgendamento, mudarStatus, paraHora, paraMin, dataBonita, textoAgendamento, momento } from './agenda.js';
+import { horariosLivres, criarAgendamento, mudarStatus, paraHora, paraMin, dataBonita, textoAgendamento, momento, gradeDoDia, alternarJanela } from './agenda.js';
 import { estado, enviar, desconectarWhatsApp, codigoPorTelefone } from './whatsapp.js';
 import { processar } from './atendimento.js';
 import { receberAgendamento, lancar, estornar, resumoCaixa, listarProdutos, salvarProduto, venderProdutos } from './caixa.js';
@@ -155,6 +155,15 @@ export function iniciarPainel() {
   });
   app.delete('/api/caixa/:id', (req, res) => {
     try { estornar(Number(req.params.id)); res.json({ ok: true }); } catch (e) { res.status(400).json({ erro: e.message }); }
+  });
+
+  // ---------- grade de um dia específico ----------
+  app.get('/api/dia/:data', (req, res) => {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(req.params.data)) return res.status(400).json({ erro: 'Data inválida.' });
+    res.json(gradeDoDia(req.params.data));
+  });
+  app.post('/api/dia/:data/janela', (req, res) => {
+    try { res.json(alternarJanela(req.params.data, Number(req.body?.t))); } catch (e) { res.status(400).json({ erro: e.message }); }
   });
 
   // ---------- bloqueios (almoço, folga, feriado) ----------

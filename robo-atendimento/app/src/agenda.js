@@ -1,5 +1,5 @@
 // Cálculo de horários livres e criação de agendamentos
-import { db, lerConfig, registrarEvento } from './db.js';
+import { db, lerConfig, registrarEvento, lerValor, gravarValor } from './db.js';
 
 export const DIAS = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
 
@@ -23,7 +23,7 @@ export function procedimentosAtivos(cfg = lerConfig()) {
 
 /** Lista os inícios (em minutos) livres numa data para uma duração. */
 export function horariosLivres(data, duracao, { ignorarId = null, cfg = lerConfig() } = {}) {
-  const periodos = cfg.horarios[String(deStr(data).getDay())] || [];
+  const periodos = periodosDoDia(data, cfg);
   const ags = db.prepare("SELECT id,inicio,fim FROM agendamentos WHERE data=? AND status NOT IN ('cancelado')").all(data)
     .filter((a) => a.id !== ignorarId);
   const bloq = db.prepare('SELECT inicio,fim FROM bloqueios WHERE data=?').all(data);
@@ -32,7 +32,7 @@ export function horariosLivres(data, duracao, { ignorarId = null, cfg = lerConfi
   const passo = cfg.intervalo_minutos || 30;
   const livres = [];
   for (const [a, b] of periodos) {
-    const ini = paraMin(a), fimP = paraMin(b);
+    const ini = a, fimP = b;
     for (let t = ini; t + duracao <= fimP; t += passo) {
       const f = t + duracao;
       if (momento(data, t) < limite) continue;
@@ -43,6 +43,63 @@ export function horariosLivres(data, duracao, { ignorarId = null, cfg = lerConfi
     }
   }
   return livres;
+}
+
+/** Períodos de atendimento de uma data (em minutos): horário padrão da semana + horários abertos só nesse dia. */
+export function periodosDoDia(data, cfg = lerConfig()) {
+  const passo = cfg.intervalo_minutos || 30;
+  const lista = (cfg.horarios[String(deStr(data).getDay())] || []).map(([a, b]) => [paraMin(a), paraMin(b)]);
+  for (const t of lerValor(`abertos:${data}`, [])) lista.push([t, t + passo]);
+  lista.sort((x, y) => x[0] - y[0]);
+  const juntos = [];
+  for (const [a, b] of lista) { const u = juntos[juntos.length - 1]; if (u && a <= u[1]) u[1] = Math.max(u[1], b); else juntos.push([a, b]); }
+  return juntos;
+}
+
+/** Grade de UM dia (painel): cada janelinha com livre / fechado / agendado / fora do horário. */
+export function gradeDoDia(data, cfg = lerConfig()) {
+  const passo = cfg.intervalo_minutos || 30;
+  const padrao = (cfg.horarios[String(deStr(data).getDay())] || []).map(([a, b]) => [paraMin(a), paraMin(b)]);
+  const abertos = new Set(lerValor(`abertos:${data}`, []));
+  const bloq = db.prepare('SELECT inicio,fim FROM bloqueios WHERE data=?').all(data);
+  const ags = db.prepare("SELECT inicio,fim,cliente_nome,procedimento FROM agendamentos WHERE data=? AND status NOT IN ('cancelado')").all(data);
+  let ini = 360, fim = 1320;
+  for (const [a, b] of padrao) { ini = Math.min(ini, a); fim = Math.max(fim, b); }
+  ini = Math.floor(ini / 60) * 60; fim = Math.ceil(fim / 60) * 60;
+  const slots = [];
+  for (let t = ini; t < fim; t += passo) {
+    const f = t + passo;
+    const ag = ags.find((x) => t < x.fim && f > x.inicio);
+    const noPadrao = padrao.some(([a, b]) => t >= a && f <= b);
+    const aberto = noPadrao || abertos.has(t);
+    const fechado = bloq.some((x) => t < x.fim && f > x.inicio);
+    const estado = ag ? 'agendado' : !aberto ? 'fora' : fechado ? 'fechado' : 'livre';
+    slots.push({ t, hora: paraHora(t), estado, extra: !noPadrao && abertos.has(t), cliente: ag ? `${ag.cliente_nome} — ${ag.procedimento}` : null });
+  }
+  return { data, passo, slots };
+}
+
+/** Clicou numa janelinha do dia: fecha se estava livre, abre se estava fechada ou fora do horário. */
+export function alternarJanela(data, t, cfg = lerConfig()) {
+  const passo = cfg.intervalo_minutos || 30;
+  const g = gradeDoDia(data, cfg).slots.find((s) => s.t === t);
+  if (!g) throw new Error('Horário inválido.');
+  if (g.estado === 'agendado') throw new Error(`Esse horário já está marcado: ${g.cliente}. Para liberar, cancele o agendamento na Agenda.`);
+  const abertos = new Set(lerValor(`abertos:${data}`, []));
+  const tirarBloqueio = () => {
+    for (const b of db.prepare('SELECT * FROM bloqueios WHERE data=? AND inicio < ? AND fim > ?').all(data, t + passo, t)) {
+      db.prepare('DELETE FROM bloqueios WHERE id=?').run(b.id);
+      if (b.inicio < t) db.prepare('INSERT INTO bloqueios(data,inicio,fim,motivo) VALUES(?,?,?,?)').run(data, b.inicio, t, b.motivo || '');
+      if (b.fim > t + passo) db.prepare('INSERT INTO bloqueios(data,inicio,fim,motivo) VALUES(?,?,?,?)').run(data, t + passo, b.fim, b.motivo || '');
+    }
+  };
+  if (g.estado === 'livre') {
+    if (g.extra) abertos.delete(t);
+    else db.prepare('INSERT INTO bloqueios(data,inicio,fim,motivo) VALUES(?,?,?,?)').run(data, t, t + passo, 'fechado na grade do dia');
+  } else if (g.estado === 'fechado') tirarBloqueio();
+  else if (g.estado === 'fora') { abertos.add(t); tirarBloqueio(); }
+  gravarValor(`abertos:${data}`, [...abertos].sort((a, b) => a - b));
+  return gradeDoDia(data, cfg);
 }
 
 /** Próximos dias que têm pelo menos um horário livre. */
