@@ -357,6 +357,19 @@ function formatarZap(texto) {
 function balao(tipo, texto) {
   const el = document.createElement('div');
   el.className = `balao ${tipo}`; el.innerHTML = formatarZap(texto);
+  // opções numeradas viram botõezinhos clicáveis (1, 2, 3...)
+  if (tipo === 'robo') {
+    const nums = [...new Set([...String(texto).matchAll(/\*(\d{1,2})\.\*/g)].map((m) => m[1]))];
+    if (nums.length) {
+      const caixa = document.createElement('div'); caixa.className = 'opcoes-chat';
+      for (const k of nums) {
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'opcao-num'; b.textContent = k;
+        b.addEventListener('click', () => { $('#textoChat').value = k; $('#formChat').requestSubmit(); });
+        caixa.appendChild(b);
+      }
+      el.appendChild(caixa);
+    }
+  }
   $('#chat').appendChild(el); $('#chat').scrollTop = $('#chat').scrollHeight;
 }
 $('#formChat').addEventListener('submit', async (e) => {

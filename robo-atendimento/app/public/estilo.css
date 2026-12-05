@@ -209,3 +209,8 @@ textarea { font: inherit; width: 100%; padding: 10px 12px; border: 1px solid var
 @media (max-width: 520px) { .prod-cad { grid-template-columns: 1fr 70px 56px 26px 56px; font-size: .88em; } }
 
 .proc-linha .pMedidas { grid-column: 1 / -1; font-size: .9em; margin-bottom: 8px; }
+
+/* botõezinhos de opção no chat de teste */
+.opcoes-chat { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.opcao-num { min-width: 36px; height: 36px; border-radius: 10px; border: 1px solid #c9a227; background: #fff; color: #5a1e2e; font-weight: 700; font-size: 15px; cursor: pointer; }
+.opcao-num:hover { background: #c9a227; color: #fff; }
