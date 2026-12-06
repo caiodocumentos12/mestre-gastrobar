@@ -42,6 +42,8 @@
       </div>
     </header>
 
+    <div id="avisoLicenca" class="aviso-licenca oculto"></div>
+
     <div id="avisoQr" class="aviso-qr oculto">
       <p><strong>Conecte o WhatsApp da clínica</strong><br>No celular da clínica: WhatsApp → ⋮ (ou Configurações) → Aparelhos conectados → Conectar aparelho, e aponte para o código abaixo.</p>
       <img id="imagemQr" alt="QR Code">
@@ -291,6 +293,13 @@
           <button type="submit" class="salvar-ajustes">💾 Salvar ajustes</button>
         </form>
         <div class="subaba oculto" data-sub="sistema">
+        <div class="formulario">
+          <h3>🔑 Licença</h3>
+          <p id="licInfo" class="dica">Verificando…</p>
+          <p class="dica">Código desta máquina: <b id="licCodigo" class="codigo-maquina">—</b> <button type="button" id="licCopiar" class="mini">Copiar</button><br>Mande este código para o suporte (Angelu's Sistemas) e cole aqui a chave que receber.</p>
+          <label>Chave da licença<textarea id="licChave" rows="2" placeholder="Cole aqui a chave"></textarea></label>
+          <button type="button" id="licAtivar" class="secundario">Ativar licença</button>
+        </div>
         <div class="formulario">
           <h3>Atualizações</h3>
           <p id="atuInfo" class="dica">Verificando…</p>

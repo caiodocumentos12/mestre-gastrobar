@@ -94,7 +94,7 @@ async function abrirApp() {
   $('#tituloTopo').textContent = config.empresa;
   preencherProcedimentos();
   $('#novoData').value = hoje(); $('#bloqData').value = hoje();
-  carregarAgenda(); atualizarStatus(); carregarBloqueios(); preencherAjustes(); montarGrade(); carregarDia(); carregarInfoApp();
+  carregarAgenda(); atualizarStatus(); carregarBloqueios(); preencherAjustes(); montarGrade(); carregarDia(); carregarInfoApp(); carregarLicenca();
   const ev = await api('/api/eventos'); ultimoEvento = ev.ultimo;
   setInterval(atualizarStatus, 5000);
   setInterval(verificarEventos, 10000);
@@ -828,3 +828,35 @@ function abrirSubAjuste(nome) {
 }
 document.querySelectorAll('#subAjustes button').forEach(b => b.addEventListener('click', () => abrirSubAjuste(b.dataset.sub)));
 try { abrirSubAjuste(localStorage.getItem('subAjuste') || 'geral'); } catch { abrirSubAjuste('geral'); }
+
+// ---------- Licença ----------
+const dataBR = (iso) => String(iso || '').split('-').reverse().join('/');
+async function carregarLicenca() {
+  let L; try { L = await api('/api/licenca'); } catch { return; }
+  $('#licCodigo').textContent = L.codigo;
+  let txt;
+  if (!L.ativo) txt = `<b style="color:#b91c1c">Licença vencida em ${dataBR(L.validade)}.</b> O robô parou de responder as clientes até ativar uma chave nova.`;
+  else if (L.modo === 'teste') txt = `Período de teste: faltam <b>${L.dias} dia(s)</b> (até ${dataBR(L.validade)}).`;
+  else txt = `Licença ativa até <b>${dataBR(L.validade)}</b> (faltam ${L.dias} dia(s)).`;
+  $('#licInfo').innerHTML = txt;
+  const av = $('#avisoLicenca');
+  av.classList.remove('vencida');
+  if (!L.ativo) { av.innerHTML = '⛔ Licença vencida: o robô parou de responder. <a id="avLic">Ativar agora</a>'; av.classList.add('vencida'); av.classList.remove('oculto'); }
+  else if (L.dias <= 5) { av.innerHTML = `⚠️ ${L.modo === 'teste' ? 'O período de teste' : 'A licença'} vence em ${L.dias} dia(s) (${dataBR(L.validade)}). <a id="avLic">Renovar</a>`; av.classList.remove('oculto'); }
+  else av.classList.add('oculto');
+  const link = $('#avLic');
+  if (link) link.onclick = () => { $('.menu-baixo button[data-aba="abaAjustes"]').click(); abrirSubAjuste('sistema'); };
+}
+$('#licAtivar').addEventListener('click', async () => {
+  const chave = $('#licChave').value.trim();
+  if (!chave) return avisar('Cole a chave da licença.', 'cancelado');
+  try { const r = await api('/api/licenca', { method: 'POST', body: { chave } }); avisar(`Licença ativada até ${dataBR(r.validade)}. Obrigado!`); $('#licChave').value = ''; }
+  catch (err) { avisar(err.message, 'cancelado'); }
+  carregarLicenca();
+});
+$('#licCopiar').addEventListener('click', async () => {
+  const c = $('#licCodigo').textContent;
+  try { await navigator.clipboard.writeText(c); avisar('Código copiado.'); }
+  catch { const t = document.createElement('textarea'); t.value = c; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove(); avisar('Código copiado.'); }
+});
+setInterval(() => { if (token) carregarLicenca(); }, 30 * 60000);

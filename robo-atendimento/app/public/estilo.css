@@ -270,3 +270,10 @@ textarea { font: inherit; width: 100%; padding: 10px 12px; border: 1px solid var
 .subabas button{flex:0 0 auto;width:auto;margin:0;padding:8px 14px;border-radius:999px;border:1px solid #d8cdf3;background:#fff;color:#4c1d95;font-weight:600;font-size:.92rem;cursor:pointer}
 .subabas button.ativa{background:#6d28d9;color:#fff;border-color:#6d28d9}
 .salvar-ajustes{margin-top:14px}
+
+/* Licença */
+.aviso-licenca{padding:10px 16px;text-align:center;font-size:.9em;background:#fef3c7;border-bottom:1px solid #fde68a;color:#78350f}
+.aviso-licenca.vencida{background:#fee2e2;border-color:#fecaca;color:#7f1d1d;font-weight:600}
+.aviso-licenca a{color:inherit;text-decoration:underline;cursor:pointer}
+.codigo-maquina{font-family:ui-monospace,Consolas,monospace;letter-spacing:1px;font-size:1.05em}
+button.mini{width:auto;display:inline-block;margin:0 0 0 6px;padding:3px 10px;font-size:.8em}
