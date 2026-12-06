@@ -122,10 +122,8 @@ async function tratarMensagem(msg) {
   if (!licencaAtiva()) return; // licença vencida: o robô fica quieto até ativar
 
   if (!texto) {
-    // áudio, figurinha, foto sem legenda...
-    const respostas = await processar({ jid, texto: 'menu', nomeWhats: msg.pushName, tel });
-    respostas.unshift({ jid, texto: 'Ainda não consigo ouvir áudios ou ver imagens. 🙏 Por favor, responda digitando.' });
-    for (const r of respostas) { await enviar(r.jid, r.texto); await esperar(600); }
+    // áudio, figurinha, foto sem legenda, reação...: o robô não responde nada
+    // (a Dra. vê a mensagem normalmente no WhatsApp e responde se quiser)
     return;
   }
 
