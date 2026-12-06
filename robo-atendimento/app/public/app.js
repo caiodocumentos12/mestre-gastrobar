@@ -860,3 +860,7 @@ $('#licCopiar').addEventListener('click', async () => {
   catch { const t = document.createElement('textarea'); t.value = c; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove(); avisar('Código copiado.'); }
 });
 setInterval(() => { if (token) carregarLicenca(); }, 30 * 60000);
+
+// ---------- Sem zoom no celular (o iPhone ignora o "user-scalable=no", então bloqueamos o gesto de pinça) ----------
+for (const ev of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(ev, (e) => e.preventDefault(), { passive: false });
+document.addEventListener('touchmove', (e) => { if (e.touches && e.touches.length > 1) e.preventDefault(); }, { passive: false });
