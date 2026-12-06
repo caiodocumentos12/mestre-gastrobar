@@ -36,7 +36,7 @@ pm2 save >/dev/null
 pm2 startup systemd -u root --hp /root >/dev/null 2>&1 || true
 pm2 save >/dev/null
 # procura atualização a cada 30 minutos
-( crontab -l 2>/dev/null | grep -v atualizar.mjs; echo "*/30 * * * * cd $PASTA/app && /usr/bin/node $PASTA/atualizar.mjs --reiniciar >> $PASTA/atualizacao.log 2>&1" ) | crontab -
+( crontab -l 2>/dev/null | grep -v atualizar.mjs || true; echo "*/30 * * * * cd $PASTA/app && /usr/bin/node $PASTA/atualizar.mjs --reiniciar >> $PASTA/atualizacao.log 2>&1" ) | crontab -
 # cópia de segurança diária fica em $PASTA/dados/copias-de-seguranca (o próprio robô faz)
 
 echo "==> 6/6 Liberando o acesso no firewall..."
