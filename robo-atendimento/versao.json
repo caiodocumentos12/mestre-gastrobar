@@ -1,7 +1,7 @@
 {
- "versao": "2.3.0",
+ "versao": "2.3.1",
  "minimoInstalador": "1.8.0",
- "notas": "Licença: período de teste de 15 dias e ativação por chave (Ajustes > Sistema).",
+ "notas": "O robô não responde mais áudios, figurinhas e fotos (fica quieto).",
  "arquivos": [
   {
    "c": "src/agenda.js",
@@ -69,7 +69,7 @@
   },
   {
    "c": "src/whatsapp.js",
-   "sha": "17453a68b2a597ca9c99419e8b883ce135ae0c5a5ba08200294f788d16bdb18e"
+   "sha": "2f72ee85b34657cffa1dcbd3c316046a41ba80157d4e1b4004b8f3aa5b9f4f1f"
   },
   {
    "c": "public/app.js",
