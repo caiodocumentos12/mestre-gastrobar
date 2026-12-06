@@ -5,6 +5,7 @@ import crypto from 'node:crypto';
 import path from 'node:path';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { estadoLicenca, ativarLicenca } from './licenca.js';
 import { db, pastaDados, lerConfig, salvarConfig, lerValor, gravarValor, registrarEvento } from './db.js';
 import { horariosLivres, criarAgendamento, mudarStatus, paraHora, paraMin, dataBonita, textoAgendamento, momento, gradeDoDia, alternarJanela } from './agenda.js';
 import { estado, enviar, desconectarWhatsApp, codigoPorTelefone } from './whatsapp.js';
@@ -83,6 +84,9 @@ export function iniciarPainel() {
   app.get('/api/status', (req, res) => res.json({
     conectado: estado.conectado, qr: estado.qr, numero: estado.numero, robo_ligado: lerValor('robo_ligado', true) !== false,
   }));
+  // ---------- licença ----------
+  app.get('/api/licenca', (req, res) => res.json(estadoLicenca()));
+  app.post('/api/licenca', (req, res) => { const r = ativarLicenca(req.body?.chave); res.status(r.ok ? 200 : 400).json(r.ok ? r : { ...r, erro: r.erro }); });
   app.post('/api/robo', (req, res) => { gravarValor('robo_ligado', !!req.body?.ligado); res.json({ ok: true }); });
   app.post('/api/whatsapp/codigo', async (req, res) => {
     try { res.json({ codigo: await codigoPorTelefone(req.body?.numero) }); }

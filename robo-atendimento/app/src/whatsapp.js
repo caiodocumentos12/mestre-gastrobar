@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { pastaDados, lerConfig, lerValor, salvarContato, registrarEvento } from './db.js';
 import { processar, processarDona } from './atendimento.js';
+import { licencaAtiva } from './licenca.js';
 
 const pastaSessao = path.join(pastaDados, 'sessao-whatsapp');
 const log = pino({ level: 'silent' });
@@ -118,6 +119,7 @@ async function tratarMensagem(msg) {
   }
   if (tel && tel === dona) return;
   if (lerValor('robo_ligado', true) === false) return;
+  if (!licencaAtiva()) return; // licença vencida: o robô fica quieto até ativar
 
   if (!texto) {
     // áudio, figurinha, foto sem legenda...
