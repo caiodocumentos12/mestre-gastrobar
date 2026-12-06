@@ -1,7 +1,7 @@
 {
- "versao": "2.2.1",
+ "versao": "2.3.0",
  "minimoInstalador": "1.8.0",
- "notas": "Ajustes divididos em abas: Geral, Procedimentos, Mensagens, IA e Sistema.",
+ "notas": "Licença: período de teste de 15 dias e ativação por chave (Ajustes > Sistema).",
  "arquivos": [
   {
    "c": "src/agenda.js",
@@ -44,8 +44,12 @@
    "sha": "e400b6294a9f97736f215c85785f9b312ea64d63b194ef11e87a55a39856712e"
   },
   {
+   "c": "src/licenca.js",
+   "sha": "cc0a08ee8f1b93470c97a46a6231b17ac7ec39353661763b443b19483ac2da6a"
+  },
+  {
    "c": "src/painel.js",
-   "sha": "a806fa3262ecff0cd0ccf19e20ad6ed723ffad8c575cc21be86f72748cb1e338"
+   "sha": "a6d38279357d8149f872cb740f91d5e24810d750a8a7906b6282d3d5cd4143f5"
   },
   {
    "c": "src/redefinir-senha.js",
@@ -65,15 +69,15 @@
   },
   {
    "c": "src/whatsapp.js",
-   "sha": "664f3f928ada6163f5db2ae0a0785ccb3860a4cb73528f8b5d561ae6a3afd3a6"
+   "sha": "17453a68b2a597ca9c99419e8b883ce135ae0c5a5ba08200294f788d16bdb18e"
   },
   {
    "c": "public/app.js",
-   "sha": "a6cb4bc8ba9d2fd547646b9b92107254121d8dca5a176dd6985c24588c9d280e"
+   "sha": "7d2d744476d88b9d2c05433f284c403c9fe2bd5a172f273dd85349642d785642"
   },
   {
    "c": "public/estilo.css",
-   "sha": "4bf868545c388e887dccb6e0c37d9855d89b3a9d73f80b26b7ec903f6b89503a"
+   "sha": "2b287b3d46b2b2ff23524a4797deb6d6d1d24d601e9cec5e9cc4bf5b883d9503"
   },
   {
    "c": "public/icone.svg",
@@ -81,7 +85,7 @@
   },
   {
    "c": "public/index.html",
-   "sha": "0d73e737f0f726c371938204cac5d42651adb6fdb6bce134fccb38740e20e961"
+   "sha": "a88a87ff8ec497147a1207e0f1ddbfd6eb917134fcbb0f6a05a5cc8ca396506a"
   },
   {
    "c": "public/manifest.json",
