@@ -1,7 +1,7 @@
 {
- "versao": "2.2.0",
+ "versao": "2.2.1",
  "minimoInstalador": "1.8.0",
- "notas": "Botões para levar os dados para o servidor (Ajustes > Baixar meus dados / Carregar dados).",
+ "notas": "Ajustes divididos em abas: Geral, Procedimentos, Mensagens, IA e Sistema.",
  "arquivos": [
   {
    "c": "src/agenda.js",
@@ -69,11 +69,11 @@
   },
   {
    "c": "public/app.js",
-   "sha": "9c850ce20a7458b5f53bf5024fa0aa8cd4b367c1b68b265edd29b9032ec49eda"
+   "sha": "a6cb4bc8ba9d2fd547646b9b92107254121d8dca5a176dd6985c24588c9d280e"
   },
   {
    "c": "public/estilo.css",
-   "sha": "5f384553cd7fe216f7c96da6e833ea9873f7200fab0846e5d0c0d1ece8615e28"
+   "sha": "4bf868545c388e887dccb6e0c37d9855d89b3a9d73f80b26b7ec903f6b89503a"
   },
   {
    "c": "public/icone.svg",
@@ -81,7 +81,7 @@
   },
   {
    "c": "public/index.html",
-   "sha": "64d231b80f409fc746852b80ecb9f626c0d6e2f54789f18aa1bc363c455eac15"
+   "sha": "0d73e737f0f726c371938204cac5d42651adb6fdb6bce134fccb38740e20e961"
   },
   {
    "c": "public/manifest.json",
