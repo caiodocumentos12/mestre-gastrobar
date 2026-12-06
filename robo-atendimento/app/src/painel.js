@@ -41,9 +41,17 @@ try {
   exigir('raw-body'); exigir('iconv-lite').getCodec('utf-8');
 } catch (e) { console.error('Aviso ao preparar o painel:', e.message); }
 
-export function iniciarPainel() {
+export function iniciarPainel({ servidor = '' } = {}) {
   const app = express();
   app.use(express.json());
+  if (servidor) {
+    // programa do notebook: abre o painel do servidor (o /api/inicio continua aqui para o programa saber que ligou)
+    app.use((req, res, next) => {
+      if (req.path === '/api/inicio') return next();
+      if (req.path.startsWith('/api/')) return res.status(410).json({ erro: `O robô agora roda no servidor: ${servidor}` });
+      res.redirect(302, servidor + (req.originalUrl || '/'));
+    });
+  }
   app.use(express.static(publico));
 
   // ---------- acesso ----------
