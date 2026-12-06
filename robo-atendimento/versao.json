@@ -1,7 +1,7 @@
 {
- "versao": "2.4.0",
+ "versao": "2.4.1",
  "minimoInstalador": "1.8.0",
- "notas": "Programa do notebook abre o painel do servidor: tudo que a Dra. muda vai direto para o servidor.",
+ "notas": "Painel sem zoom no celular.",
  "arquivos": [
   {
    "c": "src/agenda.js",
@@ -73,11 +73,11 @@
   },
   {
    "c": "public/app.js",
-   "sha": "7d2d744476d88b9d2c05433f284c403c9fe2bd5a172f273dd85349642d785642"
+   "sha": "6a4a89130dd5c734306a7328543fa5b389d4357e132a6739a9c0f390d5831ffb"
   },
   {
    "c": "public/estilo.css",
-   "sha": "2b287b3d46b2b2ff23524a4797deb6d6d1d24d601e9cec5e9cc4bf5b883d9503"
+   "sha": "d6fea7d0c962c06b354981e9ddf27d5eae7f36bc08b6dc60b7f514924a57ab68"
   },
   {
    "c": "public/icone.svg",
@@ -85,7 +85,7 @@
   },
   {
    "c": "public/index.html",
-   "sha": "a88a87ff8ec497147a1207e0f1ddbfd6eb917134fcbb0f6a05a5cc8ca396506a"
+   "sha": "45fc5a2f4fe399efc62aac65b78a5a37b4fa2b8fa16067daf09a9941ee29ea10"
   },
   {
    "c": "public/manifest.json",
