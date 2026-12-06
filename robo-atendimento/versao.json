@@ -1,7 +1,7 @@
 {
- "versao": "2.3.1",
+ "versao": "2.4.0",
  "minimoInstalador": "1.8.0",
- "notas": "O robô não responde mais áudios, figurinhas e fotos (fica quieto).",
+ "notas": "Programa do notebook abre o painel do servidor: tudo que a Dra. muda vai direto para o servidor.",
  "arquivos": [
   {
    "c": "src/agenda.js",
@@ -41,7 +41,7 @@
   },
   {
    "c": "src/index.js",
-   "sha": "e400b6294a9f97736f215c85785f9b312ea64d63b194ef11e87a55a39856712e"
+   "sha": "98afe9c8154a12c36405409116728ec31d6c570f881ec5ea67d15d40b3ceb4a7"
   },
   {
    "c": "src/licenca.js",
@@ -49,7 +49,7 @@
   },
   {
    "c": "src/painel.js",
-   "sha": "a6d38279357d8149f872cb740f91d5e24810d750a8a7906b6282d3d5cd4143f5"
+   "sha": "adccea92343586ab1db87e069f216e80bea6b9aa79bc7cc60d62ff8ab2d72657"
   },
   {
    "c": "src/redefinir-senha.js",
@@ -93,7 +93,7 @@
   },
   {
    "c": "config.padrao.json",
-   "sha": "f8bf7eb8fd2752b4451326bfe87c453e015217b215a7a32211ad3ac6744adace"
+   "sha": "385a15aa3ce80dd1fab6fa5186eade25e3354e4f1e8080a203b23307b891d72c"
   }
  ]
 }
