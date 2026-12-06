@@ -236,7 +236,15 @@
       <!-- AJUSTES -->
       <section id="abaAjustes" class="aba oculto">
         <h2>Ajustes</h2>
+        <nav class="subabas" id="subAjustes">
+          <button type="button" data-sub="geral" class="ativa">🏥 Geral</button>
+          <button type="button" data-sub="procs">💉 Procedimentos</button>
+          <button type="button" data-sub="msgs">💬 Mensagens</button>
+          <button type="button" data-sub="ia">🤖 IA</button>
+          <button type="button" data-sub="sistema">🔧 Sistema</button>
+        </nav>
         <form id="formAjustes" class="formulario">
+          <div class="subaba" data-sub="geral">
           <label>Nome da clínica<input id="cfgEmpresa"></label>
           <label>Endereço<input id="cfgEndereco"></label>
           <label>WhatsApp que recebe os avisos (com DDD)<input id="cfgDona" inputmode="tel"></label>
@@ -251,11 +259,14 @@
           <label class="marcar"><input type="checkbox" id="cfgPresenca"> Depois do horário, perguntar no WhatsApp da dona se a cliente veio</label>
           <label class="marcar"><input type="checkbox" id="cfgFalta"> Quando a cliente faltar, mandar mensagem oferecendo remarcar</label>
           <p class="dica">Os dias e horários de atendimento ficam na aba <b>Horários</b>.</p>
+          </div>
+          <div class="subaba oculto" data-sub="procs">
           <h3>Procedimentos</h3>
           <p class="dica"><b>Apelidos</b>: outros nomes que as clientes usam, separados por vírgula (ex.: <i>botox, toxina</i>). Ajuda o robô a entender.<br><b>Medidas</b>: quando cada medida tem um preço, escreva assim: <i>1,5 ml = 900; 2,5 ml = 1300</i>. Deixe em branco se o preço é um só.</p>
           <div id="cfgProcs"></div>
           <button type="button" id="addProc" class="secundario">+ Adicionar procedimento</button>
-
+          </div>
+          <div class="subaba oculto" data-sub="msgs">
           <h3>💬 Mensagens (com o seu jeito)</h3>
           <p class="dica">Escreva como você fala com suas clientes. Pode usar: <code>{nome}</code> <code>{procedimento}</code> <code>{data}</code> <code>{hora}</code> <code>{quando}</code> <code>{endereco}</code> <code>{agendamento}</code>. Campo em branco = mensagem não é enviada (no "obrigada") ou volta ao texto original.</p>
           <label>Saudação <small>(uma por linha — o robô escolhe uma diferente a cada conversa)</small><textarea id="msg-saudacao" rows="3"></textarea></label>
@@ -266,7 +277,8 @@
           <label>Quando a cliente escolhe "Outros assuntos" <small>(o robô manda só esta mensagem e fica quieto com ela)</small><textarea id="msg-outros" rows="3"></textarea></label>
           <label>Agradecimento depois do atendimento <small>(vai quando você responde que ela veio)</small><textarea id="msg-obrigado" rows="3"></textarea></label>
           <button type="button" id="msgOriginais" class="secundario">Voltar todas as mensagens ao texto original</button>
-
+          </div>
+          <div class="subaba oculto" data-sub="ia">
           <h3>🤖 Inteligência artificial</h3>
           <p class="dica">Com ela ligada, o robô entende pedidos difíceis e responde dúvidas (ex.: "dói?", "aceita cartão?") usando as informações que você escrever abaixo. Quem marca o horário continua sendo o robô, só nos horários livres. Usa o Claude (Anthropic): tem um custo pequeno por mensagem, e as mensagens das clientes que o robô não entende são enviadas para análise.</p>
           <label class="marcar"><input type="checkbox" id="iaLigada"> Ligar a inteligência artificial</label>
@@ -274,9 +286,11 @@
           <label>Informações para responder dúvidas<textarea id="iaInfo" rows="5" placeholder="Ex.: Aceito Pix, dinheiro e cartão em até 3x. O botox quase não dói, uso anestésico. O resultado aparece em 7 a 15 dias. Gestantes não podem fazer..."></textarea></label>
           <button type="button" id="iaTestar" class="secundario">Testar inteligência artificial</button>
           <p id="iaResultado" class="dica oculto"></p>
+          </div>
 
-          <button type="submit">Salvar ajustes</button>
+          <button type="submit" class="salvar-ajustes">💾 Salvar ajustes</button>
         </form>
+        <div class="subaba oculto" data-sub="sistema">
         <div class="formulario">
           <h3>Atualizações</h3>
           <p id="atuInfo" class="dica">Verificando…</p>
@@ -297,6 +311,7 @@
           <h3>WhatsApp</h3>
           <button type="button" id="desconectar" class="perigo">Desconectar WhatsApp (trocar número)</button>
           <button type="button" id="sair" class="secundario">Sair do painel</button>
+        </div>
         </div>
         <small class="assinatura">Angelu&#39;s Sistemas</small>
       </section>

@@ -817,3 +817,14 @@ $('#supRemoto').addEventListener('click', async () => {
 });
 
 iniciar();
+
+// ---------- Abas dentro de Ajustes ----------
+function abrirSubAjuste(nome) {
+  document.querySelectorAll('#subAjustes button').forEach(b => b.classList.toggle('ativa', b.dataset.sub === nome));
+  document.querySelectorAll('#abaAjustes .subaba').forEach(d => d.classList.toggle('oculto', d.dataset.sub !== nome));
+  document.querySelector('#formAjustes .salvar-ajustes').classList.toggle('oculto', nome === 'sistema');
+  document.querySelector('#formAjustes').classList.toggle('oculto', nome === 'sistema');
+  try { localStorage.setItem('subAjuste', nome); } catch {}
+}
+document.querySelectorAll('#subAjustes button').forEach(b => b.addEventListener('click', () => abrirSubAjuste(b.dataset.sub)));
+try { abrirSubAjuste(localStorage.getItem('subAjuste') || 'geral'); } catch { abrirSubAjuste('geral'); }

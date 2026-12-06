@@ -263,3 +263,10 @@ textarea { font: inherit; width: 100%; padding: 10px 12px; border: 1px solid var
 .acoes .btn-ficha { background: #fbf4e0; color: #5a1e2e; }
 
 .botao-arquivo { display: inline-block; text-align: center; padding: 10px 14px; border-radius: 10px; border: 1px solid #e3d6c0; background: #fff; color: #5a1e2e; cursor: pointer; margin-top: 8px; font-weight: 600; }
+
+/* Abas dentro de Ajustes */
+.subabas{display:flex;flex-wrap:wrap;gap:6px;padding:4px 0 10px;margin-bottom:6px;position:sticky;top:0;z-index:5;background:inherit;scrollbar-width:none}
+.subabas::-webkit-scrollbar{display:none}
+.subabas button{flex:0 0 auto;width:auto;margin:0;padding:8px 14px;border-radius:999px;border:1px solid #d8cdf3;background:#fff;color:#4c1d95;font-weight:600;font-size:.92rem;cursor:pointer}
+.subabas button.ativa{background:#6d28d9;color:#fff;border-color:#6d28d9}
+.salvar-ajustes{margin-top:14px}
