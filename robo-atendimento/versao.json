@@ -1,7 +1,7 @@
 {
- "versao": "2.4.1",
+ "versao": "2.5.0",
  "minimoInstalador": "1.8.0",
- "notas": "Painel sem zoom no celular.",
+ "notas": "Sininho de avisos no painel (agendamentos, cancelamentos, lembretes enviados, Outros assuntos).",
  "arquivos": [
   {
    "c": "src/agenda.js",
@@ -9,7 +9,7 @@
   },
   {
    "c": "src/atendimento.js",
-   "sha": "69c6fd502ae4d430b18411d3a6081699fb4a121f557f220b01b88263b2a1f140"
+   "sha": "fbb56b862276ca1993c6f4015f0e41f1170743511a2795b1064c5ad7393514ec"
   },
   {
    "c": "src/atualizador.js",
@@ -49,7 +49,7 @@
   },
   {
    "c": "src/painel.js",
-   "sha": "adccea92343586ab1db87e069f216e80bea6b9aa79bc7cc60d62ff8ab2d72657"
+   "sha": "4af2d1ef2380b4622625b9460efed2a6ce661cd1b6ef718fba456bb0a5f85b20"
   },
   {
    "c": "src/redefinir-senha.js",
@@ -61,7 +61,7 @@
   },
   {
    "c": "src/tarefas.js",
-   "sha": "778284cfd31d53405d0dee280ecae98627ae0056f70c280b8693d36837e71853"
+   "sha": "025dc0d07f61deb551e2835cfee4ac60681e421fe23663380aa61d83cb8daae5"
   },
   {
    "c": "src/textos.js",
@@ -73,11 +73,11 @@
   },
   {
    "c": "public/app.js",
-   "sha": "6a4a89130dd5c734306a7328543fa5b389d4357e132a6739a9c0f390d5831ffb"
+   "sha": "9bcf8a6030c73cf39731aa86930901453b3b798cd77bea17d3ff0fa778cd5848"
   },
   {
    "c": "public/estilo.css",
-   "sha": "d6fea7d0c962c06b354981e9ddf27d5eae7f36bc08b6dc60b7f514924a57ab68"
+   "sha": "f0cac0d31cd9a88da8608521593c8cffc02b2c3d924f9468dfe1f1ad793112f3"
   },
   {
    "c": "public/icone.svg",
@@ -85,7 +85,7 @@
   },
   {
    "c": "public/index.html",
-   "sha": "45fc5a2f4fe399efc62aac65b78a5a37b4fa2b8fa16067daf09a9941ee29ea10"
+   "sha": "cd351c6fffd151a974fbd791476ecef738d93d611f1e7020729efec0dd1a1642"
   },
   {
    "c": "public/manifest.json",
