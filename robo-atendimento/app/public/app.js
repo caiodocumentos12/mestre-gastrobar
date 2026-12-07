@@ -310,6 +310,7 @@ function preencherAjustes() {
   $('#cfgProf').value = config.profissionais; $('#cfgIntervalo').value = config.intervalo_minutos;
   $('#cfgLembrete').value = (config.lembretes_horas || [config.lembrete_horas_antes || 24]).join(', ');
   $('#cfgPresenca').checked = config.perguntar_presenca !== false; $('#cfgFalta').checked = config.avisar_cliente_falta !== false; $('#cfgResumo').value = config.resumo_diario_hora || '';
+  $('#cfgTolerancia').value = config.tolerancia_minutos ?? 15; $('#cfgAvisoAtraso').value = config.aviso_atraso_minutos ?? 5;
   $('#cfgProcs').innerHTML = '<div class="proc-titulos"><span>Nome</span><span>Apelidos</span><span>Min.</span><span>Valor (R$)</span><span>Ativo</span></div>';
   for (const k of Object.keys(config.mensagens_padrao || {})) {
     const el = $(`#msg-${k}`); if (!el) continue;
@@ -379,6 +380,7 @@ $('#formAjustes').addEventListener('submit', async (e) => {
       profissionais: Number($('#cfgProf').value) || 1, intervalo_minutos: Number($('#cfgIntervalo').value) || 30,
       lembretes_horas: $('#cfgLembrete').value.split(/[,;\s]+/).map(Number).filter((h) => h > 0),
       perguntar_presenca: $('#cfgPresenca').checked, avisar_cliente_falta: $('#cfgFalta').checked, resumo_diario_hora: $('#cfgResumo').value, procedimentos, mensagens,
+      tolerancia_minutos: Math.max(0, Number($('#cfgTolerancia').value) || 0), aviso_atraso_minutos: Math.max(1, Number($('#cfgAvisoAtraso').value) || 5),
       ia_ligada: $('#iaLigada').checked, ia_chave: $('#iaChave').value.trim(), ia_informacoes: $('#iaInfo').value.trim(),
     } });
     $('#tituloTopo').textContent = config.empresa;
@@ -904,7 +906,7 @@ for (const ev of ['gesturestart', 'gesturechange', 'gestureend']) document.addEv
 document.addEventListener('touchmove', (e) => { if (e.touches && e.touches.length > 1) e.preventDefault(); }, { passive: false });
 
 // ---------- Sininho de avisos ----------
-const ICONE_AVISO = { novo: '📅', cancelado: '❌', confirmado: '✅', caixa: '💰', lembrete: '🔔', outros: '🙋', whatsapp: '📱' };
+const ICONE_AVISO = { atraso: '⏳', novo: '📅', cancelado: '❌', confirmado: '✅', caixa: '💰', lembrete: '🔔', outros: '🙋', whatsapp: '📱' };
 let sinoVisto = 0;
 try { sinoVisto = Number(localStorage.getItem('sinoVisto') || 0); } catch { /* sem memória */ }
 async function carregarSino(abrindo = false) {

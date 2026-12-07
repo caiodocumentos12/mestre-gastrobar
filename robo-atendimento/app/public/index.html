@@ -265,6 +265,10 @@
             <label>Lembretes (horas antes)<input id="cfgLembrete" placeholder="24, 2"></label>
             <label>Resumo do dia às<input type="time" id="cfgResumo"></label>
           </div>
+          <div class="linha2">
+            <label>Tolerância de atraso (min) <small>0 = desligado</small><input type="number" min="0" step="5" id="cfgTolerancia"></label>
+            <label>Avisar a cliente com quantos min de atraso<input type="number" min="1" step="1" id="cfgAvisoAtraso"></label>
+          </div>
           <label class="marcar"><input type="checkbox" id="cfgPresenca"> Depois do horário, perguntar no WhatsApp da dona se a cliente veio</label>
           <label class="marcar"><input type="checkbox" id="cfgFalta"> Quando a cliente faltar, mandar mensagem oferecendo remarcar</label>
           <p class="dica">Os dias e horários de atendimento ficam na aba <b>Horários</b>.</p>
@@ -282,6 +286,7 @@
           <label>Confirmação do agendamento<textarea id="msg-confirmacao" rows="4"></textarea></label>
           <label>Lembrete da véspera<textarea id="msg-lembrete_vespera" rows="3"></textarea></label>
           <label>Lembrete de poucas horas antes<textarea id="msg-lembrete_hoje" rows="3"></textarea></label>
+          <label>Quando a cliente está atrasada <small>(pode usar <code>{tolerancia}</code> e <code>{limite}</code>)</small><textarea id="msg-atraso" rows="4"></textarea></label>
           <label>Quando a cliente falta<textarea id="msg-falta" rows="3"></textarea></label>
           <label>Quando a cliente escolhe "Outros assuntos" <small>(o robô manda só esta mensagem e fica quieto com ela)</small><textarea id="msg-outros" rows="3"></textarea></label>
           <label>Agradecimento depois do atendimento <small>(vai quando você responde que ela veio)</small><textarea id="msg-obrigado" rows="3"></textarea></label>
