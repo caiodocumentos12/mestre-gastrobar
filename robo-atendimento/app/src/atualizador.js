@@ -5,6 +5,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import { fileURLToPath } from 'node:url';
 
 export const BASE_ATUALIZACAO = process.env.ATUALIZACAO_URL || 'https://raw.githubusercontent.com/caiodocumentos12/mestre-gastrobar/main/robo-atendimento/';
 const INTERVALO = 2 * 3600000;
@@ -33,7 +34,22 @@ async function baixar(url) {
 
 export async function verificarAtualizacao(manual = false) {
   const E = estadoAtualizacao;
-  if (!cfg) { E.mensagem = 'A atualização automática funciona no programa instalado no Windows.'; return E; }
+  if (!cfg) {
+    // No servidor (Linux): roda o atualizador do servidor, que baixa a versão nova e reinicia o robô
+    const script = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'atualizar.mjs');
+    if (manual && fs.existsSync(script)) {
+      try {
+        const { spawn } = await import('node:child_process');
+        const p = spawn(process.execPath, [script, '--reiniciar'], { cwd: path.dirname(script), detached: true, stdio: 'ignore' });
+        p.unref();
+        E.situacao = 'baixando';
+        E.mensagem = 'Procurando atualização no servidor… Se tiver versão nova, o painel recarrega sozinho em 1 minutinho.';
+      } catch (e) { E.mensagem = `Não consegui atualizar o servidor: ${e.message}`; }
+      return E;
+    }
+    E.mensagem = fs.existsSync(script) ? 'O servidor procura atualização sozinho a cada 30 minutos.' : 'A atualização automática funciona no programa instalado no Windows.';
+    return E;
+  }
   if (rodando) return E;
   rodando = true;
   const atual = versaoDoApp(cfg.pastaApp);
