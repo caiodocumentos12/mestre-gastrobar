@@ -165,6 +165,7 @@ async function carregarAgenda() {
       <button data-st="concluido" data-id="${a.id}">Atendido</button>
       <button data-st="faltou" data-id="${a.id}">Faltou</button>
       <button class="cancelar" data-st="cancelado" data-id="${a.id}">Cancelar</button>`;
+    const editar = a.status === 'cancelado' ? '' : `<button type="button" class="btn-editar" data-editar="${a.id}">✏️ Editar</button>`;
     caixa.insertAdjacentHTML('beforeend', `
       <div class="item ${a.status} ${a.origem === 'teste' ? 'teste' : ''}">
         <div class="hora">${a.hora}<small>até ${a.hora_fim}</small></div>
@@ -173,7 +174,7 @@ async function carregarAgenda() {
           <div class="proc">${esc(a.procedimento)}${a.medida ? ` — ${esc(a.medida)}` : ''} · ${a.preco > 0 ? dinheiro(a.preco) : 'valor após avaliação'}${a.origem === 'whatsapp' ? ' · 🤖 robô' : a.origem === 'teste' ? ' · 🧪 teste' : ''}</div>
           ${a.obs ? `<div class="proc">📝 ${esc(a.obs)}</div>` : ''}
         </div>
-        <div class="acoes"><button type="button" class="btn-ficha" data-ficha-ag="${a.id}">📋 Ficha</button>${zap}${botoes}</div>
+        <div class="acoes"><button type="button" class="btn-ficha" data-ficha-ag="${a.id}">📋 Ficha</button>${editar}${zap}${botoes}</div>
       </div>`);
   }
 }
@@ -181,6 +182,8 @@ async function carregarAgenda() {
 $('#listaAgenda').addEventListener('click', async (e) => {
   const bf = e.target.closest('[data-ficha-ag]');
   if (bf) { const ag = agendaAtual.find((x) => x.id === Number(bf.dataset.fichaAg)); if (ag) abrirFichaDoCliente(ag.cliente_nome, ag.cliente_tel); return; }
+  const be = e.target.closest('[data-editar]');
+  if (be) { const ag = agendaAtual.find((x) => x.id === Number(be.dataset.editar)); if (ag) abrirEdicao(ag); return; }
   const rb = e.target.closest('[data-receber]');
   if (rb) { const ag = agendaAtual.find((x) => x.id === Number(rb.dataset.receber)); if (ag) abrirReceber(ag); return; }
   const b = e.target.closest('button[data-st]'); if (!b) return;
@@ -210,6 +213,7 @@ $$('.menu-baixo button').forEach((b) => b.addEventListener('click', () => {
   if (b.dataset.aba === 'abaCaixa') { carregarCaixa(); carregarListaProdutos(); }
   if (b.dataset.aba === 'abaHorarios') carregarDia();
   if (b.dataset.aba === 'abaFichas') mostrarLista();
+  if (b.dataset.aba === 'abaNovo' && editandoId) modoNovo();
   window.scrollTo(0, 0);
 }));
 
@@ -225,24 +229,55 @@ function medidasNovo() {
   $('#novoMedida').innerHTML = meds.map((m) => `<option value="${esc(m.nome)}">${esc(m.nome)} — ${dinheiro(m.preco)}</option>`).join('');
 }
 $('#novoProc').addEventListener('change', medidasNovo);
-async function carregarHorariosNovo() {
+let editandoId = null;
+async function carregarHorariosNovo(manter) {
   const proc = $('#novoProc').value; const data = $('#novoData').value;
   if (!proc || !data) return;
-  const horas = await api(`/api/horarios?data=${data}&procedimento=${encodeURIComponent(proc)}`);
+  const horas = await api(`/api/horarios?data=${data}&procedimento=${encodeURIComponent(proc)}${editandoId ? `&ignorar=${editandoId}` : ''}`);
   $('#novoHora').innerHTML = horas.length ? horas.map((h) => `<option>${h}</option>`).join('') : '<option value="">Sem horários livres neste dia</option>';
+  if (typeof manter === 'string' && horas.includes(manter)) $('#novoHora').value = manter;
 }
+function modoNovo() {
+  editandoId = null;
+  $('#tituloNovo').textContent = 'Novo agendamento';
+  $('#novoSalvar').textContent = 'Marcar horário';
+  $('#novoAvisarTxt').textContent = 'Avisar o cliente pelo WhatsApp';
+  $('#novoCancelarEd').classList.add('oculto');
+  $('#formNovo').reset(); $('#novoData').value = hoje(); $('#novoAvisar').checked = true; medidasNovo();
+}
+async function abrirEdicao(a) {
+  $('.menu-baixo button[data-aba="abaNovo"]').click();
+  editandoId = a.id;
+  $('#tituloNovo').textContent = `✏️ Corrigir agendamento de ${a.cliente_nome || 'cliente'}`;
+  $('#novoSalvar').textContent = 'Salvar correção';
+  $('#novoAvisarTxt').textContent = 'Avisar o cliente pelo WhatsApp sobre a mudança';
+  $('#novoCancelarEd').classList.remove('oculto');
+  $('#novoNome').value = a.cliente_nome || '';
+  $('#novoTel').value = a.cliente_tel ? String(a.cliente_tel).replace(/^55/, '') : '';
+  if (![...$('#novoProc').options].some((o) => o.value === a.procedimento)) $('#novoProc').insertAdjacentHTML('beforeend', `<option value="${esc(a.procedimento)}">${esc(a.procedimento)}</option>`);
+  $('#novoProc').value = a.procedimento; medidasNovo();
+  if (a.medida) $('#novoMedida').value = a.medida;
+  $('#novoData').value = a.data;
+  $('#novoObs').value = a.obs || '';
+  $('#novoAvisar').checked = false;
+  await carregarHorariosNovo(a.hora);
+  window.scrollTo(0, 0);
+}
+$('#novoCancelarEd').addEventListener('click', () => { modoNovo(); $('.menu-baixo button[data-aba="abaAgenda"]').click(); });
 $('#novoProc').addEventListener('change', carregarHorariosNovo);
 $('#novoData').addEventListener('change', carregarHorariosNovo);
 $('#formNovo').addEventListener('submit', async (e) => {
   e.preventDefault();
   try {
-    await api('/api/agendamentos', { method: 'POST', body: {
+    const corpo = {
       nome: $('#novoNome').value.trim(), tel: $('#novoTel').value, procedimento: $('#novoProc').value, medida: $('#campoMedida').classList.contains('oculto') ? null : $('#novoMedida').value,
       data: $('#novoData').value, hora: $('#novoHora').value, obs: $('#novoObs').value, avisar: $('#novoAvisar').checked,
-    } });
-    avisar('Agendamento marcado! ✅', 'novo');
+    };
+    if (editandoId) await api(`/api/agendamentos/${editandoId}`, { method: 'PUT', body: corpo });
+    else await api('/api/agendamentos', { method: 'POST', body: corpo });
+    avisar(editandoId ? 'Agendamento corrigido! ✅' : 'Agendamento marcado! ✅', 'novo');
     diaAtual = $('#novoData').value; modoSemana = false;
-    e.target.reset(); $('#novoData').value = hoje(); $('#novoAvisar').checked = true;
+    modoNovo();
     $('.menu-baixo button[data-aba="abaAgenda"]').click();
   } catch (err) { avisar(err.message, 'cancelado'); }
 });

@@ -85,7 +85,7 @@
 
       <!-- NOVO -->
       <section id="abaNovo" class="aba oculto">
-        <h2>Novo agendamento</h2>
+        <h2 id="tituloNovo">Novo agendamento</h2>
         <form id="formNovo" class="formulario">
           <label>Nome do cliente<input id="novoNome" required></label>
           <label>WhatsApp do cliente (com DDD)<input id="novoTel" inputmode="tel" placeholder="(63) 99999-9999"></label>
@@ -94,8 +94,9 @@
           <label>Data<input type="date" id="novoData" required></label>
           <label>Horário<select id="novoHora" required><option value="">Escolha a data e o procedimento</option></select></label>
           <label>Observação<input id="novoObs" placeholder="Opcional"></label>
-          <label class="marcar"><input type="checkbox" id="novoAvisar" checked> Avisar o cliente pelo WhatsApp</label>
-          <button type="submit">Marcar horário</button>
+          <label class="marcar"><input type="checkbox" id="novoAvisar" checked> <span id="novoAvisarTxt">Avisar o cliente pelo WhatsApp</span></label>
+          <button type="submit" id="novoSalvar">Marcar horário</button>
+          <button type="button" id="novoCancelarEd" class="secundario oculto">Cancelar a correção</button>
         </form>
       </section>
 

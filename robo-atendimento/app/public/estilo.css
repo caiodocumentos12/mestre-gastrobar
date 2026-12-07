@@ -296,3 +296,4 @@ html, body { touch-action: manipulation; -webkit-text-size-adjust: 100%; text-si
 .sino-item .ic { font-size: 1.15em; }
 .sino-item small { display: block; color: #888; margin-top: 2px; }
 .sino-dia { padding: 8px 14px 4px; font-size: .75em; font-weight: 700; color: #6d28d9; text-transform: uppercase; letter-spacing: .5px; }
+.acoes .btn-editar { background: #ede9fe; color: #4c1d95; }
