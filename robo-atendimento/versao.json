@@ -1,7 +1,7 @@
 {
- "versao": "2.6.0",
+ "versao": "2.6.1",
  "minimoInstalador": "1.8.0",
- "notas": "Botão Editar nos agendamentos (corrigir nome, telefone, procedimento, dia e hora).",
+ "notas": "Botão Procurar atualização agora também funciona no servidor.",
  "arquivos": [
   {
    "c": "src/agenda.js",
@@ -13,7 +13,7 @@
   },
   {
    "c": "src/atualizador.js",
-   "sha": "8e7569d928110ba735a6f7cb517356f928676401ecc44c6d3840f45c4b06e6ce"
+   "sha": "2ca1252368746b75ddcae0ab7cbd331fd4ef2dc4887d78d55a700687f1364098"
   },
   {
    "c": "src/banco.js",
@@ -73,7 +73,7 @@
   },
   {
    "c": "public/app.js",
-   "sha": "a1160ef840a8a2d4522670643feaaed89d50015bf9c76aa61bac8c9b2ab5d91e"
+   "sha": "2129777d35a731fd18c500dc1ed96bf5626f1f9f486283a1e99c92acfe657a3c"
   },
   {
    "c": "public/estilo.css",
