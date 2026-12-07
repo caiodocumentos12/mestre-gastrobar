@@ -139,6 +139,34 @@ export function criarAgendamento({ data, inicio, procedimento, medida = null, cl
   return ag;
 }
 
+/** Corrige um agendamento já feito (nome, telefone, procedimento, medida, dia, hora, observação). */
+export function editarAgendamento(id, { data, inicio, procedimento, medida = null, cliente_nome, cliente_jid, cliente_tel, obs = null }) {
+  const cfg = lerConfig();
+  const antes = db.prepare('SELECT * FROM agendamentos WHERE id=?').get(id);
+  if (!antes) throw new Error('Agendamento não encontrado.');
+  const proc = cfg.procedimentos.find((p) => p.nome === procedimento);
+  if (!proc) throw new Error('Procedimento não encontrado.');
+  const medidas = medidasDe(proc);
+  const med = medida ? medidas.find((m) => m.nome === medida) : null;
+  if (medidas.length && !med) throw new Error('Escolha a medida do procedimento.');
+  // se mudou o procedimento/medida, o preço acompanha; se não mudou, mantém o preço que estava (pode ter sido ajustado)
+  const mudouProc = proc.nome !== antes.procedimento || (med ? med.nome : null) !== (antes.medida || null);
+  const preco = mudouProc ? (med ? Number(med.preco) || 0 : proc.preco) : antes.preco;
+  const mudouHora = data !== antes.data || inicio !== antes.inicio;
+  let lembretes = antes.lembretes_enviados;
+  if (mudouHora) {
+    const horasAte = (momento(data, inicio) - new Date()) / 3600000;
+    lembretes = JSON.stringify(horasLembretes(cfg).filter((h) => horasAte <= h + 0.5));
+  }
+  db.prepare(`UPDATE agendamentos SET data=?, inicio=?, fim=?, procedimento=?, medida=?, preco=?, cliente_nome=?, cliente_jid=?, cliente_tel=?, obs=?,
+    lembretes_enviados=?, presenca_perguntada=CASE WHEN ? THEN 0 ELSE presenca_perguntada END WHERE id=?`)
+    .run(data, inicio, inicio + (mudouProc ? proc.duracao : antes.fim - antes.inicio), proc.nome, med ? med.nome : null, preco,
+      cliente_nome, cliente_jid, cliente_tel, obs, lembretes, mudouHora ? 1 : 0, id);
+  const ag = db.prepare('SELECT * FROM agendamentos WHERE id=?').get(id);
+  if (antes.origem !== 'teste') registrarEvento('novo', `Agendamento corrigido: ${ag.cliente_nome} — ${nomeProc(ag)} em ${dataBonita(ag.data)} às ${paraHora(ag.inicio)}`);
+  return { ag, mudouHora };
+}
+
 export function mudarStatus(id, status) {
   db.prepare('UPDATE agendamentos SET status=? WHERE id=?').run(status, id);
   return db.prepare('SELECT * FROM agendamentos WHERE id=?').get(id);

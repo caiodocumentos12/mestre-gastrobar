@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { estadoLicenca, ativarLicenca } from './licenca.js';
 import { db, pastaDados, lerConfig, salvarConfig, lerValor, gravarValor, registrarEvento } from './db.js';
-import { horariosLivres, criarAgendamento, mudarStatus, paraHora, paraMin, dataBonita, textoAgendamento, momento, gradeDoDia, alternarJanela } from './agenda.js';
+import { horariosLivres, criarAgendamento, editarAgendamento, mudarStatus, paraHora, paraMin, dataBonita, textoAgendamento, momento, gradeDoDia, alternarJanela } from './agenda.js';
 import { estado, enviar, desconectarWhatsApp, codigoPorTelefone } from './whatsapp.js';
 import { processar } from './atendimento.js';
 import { receberAgendamento, lancar, estornar, resumoCaixa, listarProdutos, salvarProduto, venderProdutos } from './caixa.js';
@@ -113,7 +113,14 @@ export function iniciarPainel({ servidor = '' } = {}) {
     const cfg = lerConfig();
     const proc = cfg.procedimentos.find((p) => p.nome === req.query.procedimento);
     if (!proc) return res.json([]);
-    res.json(horariosLivres(req.query.data, proc.duracao, { cfg }).map(paraHora));
+    const ignorarId = Number(req.query.ignorar) || null;
+    const livres = horariosLivres(req.query.data, proc.duracao, { cfg, ignorarId });
+    // editando: o horário que já era dele aparece sempre, mesmo que esteja fora da grade
+    if (ignorarId) {
+      const a = db.prepare('SELECT data,inicio FROM agendamentos WHERE id=?').get(ignorarId);
+      if (a && a.data === req.query.data && !livres.includes(a.inicio)) { livres.push(a.inicio); livres.sort((x, y) => x - y); }
+    }
+    res.json(livres.map(paraHora));
   });
 
   app.post('/api/agendamentos', async (req, res) => {
@@ -125,6 +132,21 @@ export function iniciarPainel({ servidor = '' } = {}) {
     try {
       const ag = criarAgendamento({ data, inicio: paraMin(hora), procedimento, medida: medida || null, cliente_nome: nome, cliente_jid: jid, cliente_tel: telefone || null, origem: 'painel', obs });
       if (avisar && jid) await enviar(jid, `Olá, ${nome.split(' ')[0]}! 😊 Seu horário com *${lerConfig().empresa}* foi marcado:\n\n${textoAgendamento(ag)}\n📍 ${lerConfig().endereco}`);
+      res.json(ag);
+    } catch (e) { res.status(400).json({ erro: e.message }); }
+  });
+
+  app.put('/api/agendamentos/:id', async (req, res) => {
+    const { nome, tel, procedimento, medida, data, hora, obs, avisar } = req.body || {};
+    if (!nome || !procedimento || !data || !hora) return res.status(400).json({ erro: 'Preencha nome, procedimento, data e horário.' });
+    let telefone = String(tel || '').replace(/\D/g, '');
+    if (telefone && telefone.length <= 11) telefone = `55${telefone}`;
+    const jid = telefone ? `${telefone}@s.whatsapp.net` : null;
+    try {
+      const { ag, mudouHora } = editarAgendamento(Number(req.params.id), { data, inicio: paraMin(hora), procedimento, medida: medida || null, cliente_nome: nome, cliente_jid: jid, cliente_tel: telefone || null, obs: obs || null });
+      if (avisar && jid && momento(ag.data, ag.inicio) > new Date()) {
+        await enviar(jid, `Olá, ${nome.split(' ')[0]}! 😊 ${mudouHora ? 'Seu horário foi *alterado*' : 'Atualizamos o seu agendamento'} com *${lerConfig().empresa}*:\n\n${textoAgendamento(ag)}\n📍 ${lerConfig().endereco}`);
+      }
       res.json(ag);
     } catch (e) { res.status(400).json({ erro: e.message }); }
   });
