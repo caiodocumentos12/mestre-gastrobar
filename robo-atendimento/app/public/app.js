@@ -826,7 +826,10 @@ async function carregarInfoApp() {
 }
 $('#procurarAtu').addEventListener('click', async () => {
   $('#procurarAtu').disabled = true; $('#atuInfo').textContent = 'Procurando atualização…';
-  try { const r = await api('/api/atualizacao/verificar', { method: 'POST' }); avisar(r.mensagem || 'Pronto.'); } catch (err) { avisar(err.message, 'cancelado'); }
+  try {
+    const r = await api('/api/atualizacao/verificar', { method: 'POST' }); avisar(r.mensagem || 'Pronto.');
+    if (/servidor/.test(r.mensagem || '') && r.situacao === 'baixando') setTimeout(() => location.reload(), 60000);
+  } catch (err) { avisar(err.message, 'cancelado'); }
   $('#procurarAtu').disabled = false; carregarInfoApp();
 });
 function abrirSuporte() {
