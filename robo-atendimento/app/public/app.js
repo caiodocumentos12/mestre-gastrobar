@@ -127,7 +127,7 @@ async function verificarEventos() {
       if (ev.tipo === 'whatsapp') continue;
       avisar(ev.texto, ev.tipo); bip();
     }
-    if (r.eventos.length) carregarAgenda();
+    if (r.eventos.length) { carregarAgenda(); carregarSino(); const b = $('#btSino'); b.classList.remove('tocando'); void b.offsetWidth; b.classList.add('tocando'); }
   } catch { /* tenta de novo */ }
 }
 
@@ -864,3 +864,36 @@ setInterval(() => { if (token) carregarLicenca(); }, 30 * 60000);
 // ---------- Sem zoom no celular (o iPhone ignora o "user-scalable=no", então bloqueamos o gesto de pinça) ----------
 for (const ev of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(ev, (e) => e.preventDefault(), { passive: false });
 document.addEventListener('touchmove', (e) => { if (e.touches && e.touches.length > 1) e.preventDefault(); }, { passive: false });
+
+// ---------- Sininho de avisos ----------
+const ICONE_AVISO = { novo: '📅', cancelado: '❌', confirmado: '✅', caixa: '💰', lembrete: '🔔', outros: '🙋', whatsapp: '📱' };
+let sinoVisto = 0;
+try { sinoVisto = Number(localStorage.getItem('sinoVisto') || 0); } catch { /* sem memória */ }
+async function carregarSino(abrindo = false) {
+  let lista; try { lista = await api('/api/avisos'); } catch { return; }
+  const novos = lista.filter((e) => e.id > sinoVisto).length;
+  const num = $('#sinoNum');
+  num.textContent = novos > 9 ? '9+' : novos;
+  num.classList.toggle('oculto', !novos || abrindo);
+  if (!abrindo && !$('#painelSino').classList.contains('oculto')) abrindo = true;
+  const el = $('#sinoLista');
+  if (!lista.length) { el.innerHTML = '<p class="dica" style="padding:10px 14px">Nenhum aviso nos últimos 3 dias.</p>'; return; }
+  let dia = '', html = '';
+  for (const e of lista) {
+    const d = new Date(e.criado_em);
+    const rot = d.toDateString() === new Date().toDateString() ? 'Hoje' : d.toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: '2-digit' });
+    if (rot !== dia) { dia = rot; html += `<div class="sino-dia">${rot}</div>`; }
+    const txt = String(e.texto).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+    html += `<div class="sino-item${e.id > sinoVisto ? ' novo' : ''}"><span class="ic">${ICONE_AVISO[e.tipo] || '•'}</span><div>${txt}<small>${d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</small></div></div>`;
+  }
+  el.innerHTML = html;
+  if (abrindo && lista[0]) { sinoVisto = lista[0].id; try { localStorage.setItem('sinoVisto', sinoVisto); } catch { /* ok */ } num.classList.add('oculto'); }
+}
+$('#btSino').addEventListener('click', () => {
+  const p = $('#painelSino');
+  p.classList.toggle('oculto');
+  if (!p.classList.contains('oculto')) carregarSino(true);
+});
+$('#sinoFechar').addEventListener('click', () => $('#painelSino').classList.add('oculto'));
+setInterval(() => { if (token) carregarSino(); }, 15000);
+setTimeout(() => { if (token) carregarSino(); }, 1500);
