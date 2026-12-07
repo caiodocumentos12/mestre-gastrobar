@@ -262,6 +262,10 @@ export function iniciarPainel({ servidor = '' } = {}) {
   });
 
   // ---------- avisos para o painel ----------
+  app.get('/api/avisos', (req, res) => {
+    const desde = Date.now() - 3 * 86400000;
+    res.json(db.prepare("SELECT * FROM eventos WHERE criado_em>=? AND tipo<>'sistema' ORDER BY id DESC LIMIT 80").all(desde));
+  });
   app.get('/api/eventos', (req, res) => {
     const desde = Number(req.query.desde || 0);
     if (!desde) { const u = db.prepare('SELECT MAX(id) m FROM eventos').get(); return res.json({ ultimo: u.m || 0, eventos: [] }); }

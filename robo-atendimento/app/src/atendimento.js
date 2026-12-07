@@ -123,6 +123,7 @@ export async function processar({ jid, texto, nomeWhats = null, tel = null }) {
     responder(montar(cfg, 'outros', { nome: nomeCliente || '' }));
     avisarDona(`🙋 *${nomeCliente || 'Uma cliente'}* escolheu *Outros assuntos* e quer falar com você pessoalmente.${tel ? `\n\n📞 wa.me/${tel}` : ''}\n\n_O robô não vai responder essa pessoa pelas próximas ${cfg.pausa_outros_horas || 24} horas._`);
     c = salvarContato(jid, { estado: null, pausado_ate: Date.now() + (cfg.pausa_outros_horas || 24) * 3600000 });
+    if (!teste) registrarEvento('outros', `${nomeCliente || 'Uma cliente'} quer falar com você pessoalmente (Outros assuntos)${tel ? ` — ${tel}` : ''}`);
     est = null;
   };
 

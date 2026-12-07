@@ -1,7 +1,7 @@
 // Tarefas automáticas: lembretes para clientes e resumo do dia para a dona
 import fs from 'node:fs';
 import path from 'node:path';
-import { db, pastaDados, lerConfig, lerValor, gravarValor, contato } from './db.js';
+import { db, pastaDados, lerConfig, lerValor, gravarValor, contato, registrarEvento } from './db.js';
 import { momento, dataStr, paraHora, paraMin, dataBonita, horasLembretes } from './agenda.js';
 import { prepararLembrete, jidDona, perguntaPresenca } from './atendimento.js';
 import { enviar, estado } from './whatsapp.js';
@@ -22,6 +22,7 @@ export async function lembretes() {
     // manda só um lembrete por vez, mesmo que duas janelas tenham chegado juntas
     db.prepare('UPDATE agendamentos SET lembretes_enviados=? WHERE id=?').run(JSON.stringify([...enviados, ...devidos]), a.id);
     await enviar(a.cliente_jid, prepararLembrete(a, Math.min(...devidos)));
+    registrarEvento('lembrete', `Lembrete enviado para ${a.cliente_nome || 'a cliente'} — ${a.procedimento} ${dataBonita(a.data)} às ${paraHora(a.inicio)}`);
   }
 }
 
