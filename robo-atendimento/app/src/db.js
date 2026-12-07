@@ -52,6 +52,7 @@ if (!colunas.includes('presenca_perguntada')) db.exec('ALTER TABLE agendamentos 
 if (!colunas.includes('medida')) db.exec('ALTER TABLE agendamentos ADD COLUMN medida TEXT');
 if (!colunas.includes('pago')) db.exec('ALTER TABLE agendamentos ADD COLUMN pago INTEGER DEFAULT 0');
 if (!colunas.includes('valor_pago')) db.exec('ALTER TABLE agendamentos ADD COLUMN valor_pago REAL');
+if (!colunas.includes('atraso_avisado')) db.exec('ALTER TABLE agendamentos ADD COLUMN atraso_avisado INTEGER DEFAULT 0');
 if (!colunas.includes('forma_pagamento')) db.exec('ALTER TABLE agendamentos ADD COLUMN forma_pagamento TEXT');
 db.exec(`CREATE TABLE IF NOT EXISTS caixa (
   id INTEGER PRIMARY KEY AUTOINCREMENT,

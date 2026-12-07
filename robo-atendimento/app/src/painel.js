@@ -255,7 +255,7 @@ export function iniciarPainel({ servidor = '' } = {}) {
   });
   app.put('/api/config', (req, res) => {
     const permitidos = ['empresa', 'endereco', 'telefone_dona', 'intervalo_minutos', 'profissionais', 'antecedencia_minima_minutos',
-      'dias_a_frente', 'lembretes_horas', 'perguntar_presenca', 'avisar_cliente_falta', 'resumo_diario_hora', 'pausa_atendente_horas', 'pausa_outros_horas', 'horarios', 'procedimentos', 'mensagens', 'ia_ligada', 'ia_chave', 'ia_informacoes'];
+      'dias_a_frente', 'lembretes_horas', 'perguntar_presenca', 'avisar_cliente_falta', 'resumo_diario_hora', 'pausa_atendente_horas', 'pausa_outros_horas', 'tolerancia_minutos', 'aviso_atraso_minutos', 'horarios', 'procedimentos', 'mensagens', 'ia_ligada', 'ia_chave', 'ia_informacoes'];
     const novo = {};
     for (const k of permitidos) if (k in (req.body || {})) novo[k] = req.body[k];
     if ('ia_chave' in novo && !String(novo.ia_chave || '').trim()) delete novo.ia_chave; // em branco = mantém a chave salva

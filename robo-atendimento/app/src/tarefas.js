@@ -5,6 +5,7 @@ import { db, pastaDados, lerConfig, lerValor, gravarValor, contato, registrarEve
 import { momento, dataStr, paraHora, paraMin, dataBonita, horasLembretes } from './agenda.js';
 import { prepararLembrete, jidDona, perguntaPresenca } from './atendimento.js';
 import { enviar, estado } from './whatsapp.js';
+import { montar } from './textos.js';
 
 export async function lembretes() {
   const cfg = lerConfig();
@@ -23,6 +24,29 @@ export async function lembretes() {
     db.prepare('UPDATE agendamentos SET lembretes_enviados=? WHERE id=?').run(JSON.stringify([...enviados, ...devidos]), a.id);
     await enviar(a.cliente_jid, prepararLembrete(a, Math.min(...devidos)));
     registrarEvento('lembrete', `Lembrete enviado para ${a.cliente_nome || 'a cliente'} — ${a.procedimento} ${dataBonita(a.data)} às ${paraHora(a.inicio)}`);
+  }
+}
+
+// Tolerância de atraso: avisa a cliente que está atrasada e avisa a Dra. (sininho) quando passa da tolerância
+export async function avisarAtrasos() {
+  const cfg = lerConfig();
+  const tol = Number(cfg.tolerancia_minutos) || 0;
+  if (tol <= 0) return;
+  const aviso = Math.min(Math.max(Number(cfg.aviso_atraso_minutos) || 5, 1), tol);
+  const agora = new Date();
+  const ags = db.prepare(`SELECT * FROM agendamentos WHERE data=? AND status IN ('marcado','confirmado') AND origem<>'teste'`).all(dataStr(agora));
+  for (const a of ags) {
+    const atraso = (agora - momento(a.data, a.inicio)) / 60000;
+    if (atraso < aviso || atraso > tol + 90) continue; // muito tempo depois: não manda mais nada
+    const ja = Number(a.atraso_avisado) || 0;
+    if (!(ja & 1) && atraso < tol && a.cliente_jid && !String(a.cliente_jid).endsWith('@simulacao')) {
+      db.prepare('UPDATE agendamentos SET atraso_avisado=? WHERE id=?').run(ja | 1, a.id);
+      await enviar(a.cliente_jid, montar(cfg, 'atraso', { nome: a.cliente_nome, ag: a, tolerancia: tol }));
+      registrarEvento('atraso', `${a.cliente_nome || 'Cliente'} está atrasada (${paraHora(a.inicio)}) — avisei sobre a tolerância de ${tol} min`);
+    } else if (!(ja & 2) && atraso >= tol) {
+      db.prepare('UPDATE agendamentos SET atraso_avisado=? WHERE id=?').run(ja | 3, a.id);
+      registrarEvento('atraso', `${a.cliente_nome || 'Cliente'} passou da tolerância de ${tol} min (horário das ${paraHora(a.inicio)}). Marque "Atendido", "Faltou" ou remarque.`);
+    }
   }
 }
 
@@ -86,6 +110,6 @@ export function iniciarTarefas() {
   setInterval(() => copiaDeSeguranca().catch((e) => console.error('Erro na cópia de segurança:', e)), 60 * 60 * 1000);
   setInterval(async () => {
     if (!estado.conectado) return;
-    try { await lembretes(); await perguntarPresenca(); await resumoDiario(); } catch (e) { console.error('Erro nas tarefas:', e); }
+    try { await lembretes(); await avisarAtrasos(); await perguntarPresenca(); await resumoDiario(); } catch (e) { console.error('Erro nas tarefas:', e); }
   }, 60 * 1000);
 }

@@ -7,6 +7,7 @@ export const MENSAGENS_PADRAO = {
   lembrete_vespera: 'Oi, {nome}! 😊 Passando para lembrar do seu horário {quando} com *{empresa}*:\n\n{agendamento}\n📍 {endereco}',
   lembrete_hoje: 'Oi, {nome}! ⏰ Seu horário é hoje às *{hora}*, daqui a pouquinho!\n\n{agendamento}\n📍 {endereco}\n\nTe espero! 💜',
   falta: 'Oi, {nome}! Senti sua falta hoje. 💜\n\nAconteceu algum imprevisto? Se quiser marcar um novo horário, é só responder *1*.',
+  atraso: 'Oi, {nome}! 😊 Seu horário era às *{hora}* e ainda não te vimos por aqui.\n\nNossa tolerância de atraso é de *{tolerancia} minutos* (até as {limite}). Está a caminho? Se não for conseguir vir, responda aqui que a gente remarca. 💜',
   outros: 'Combinado, {nome}! 💜 Vou avisar a *{empresa}* e ela vai te responder pessoalmente por aqui, assim que puder. É só mandar sua mensagem. 😊',
   obrigado: 'Oi, {nome}! Obrigada pela visita hoje 💜 Espero que tenha gostado! Qualquer dúvida sobre os cuidados, é só me chamar por aqui.',
 };
@@ -47,6 +48,8 @@ export function montar(cfg, chave, vars = {}) {
     data: ag ? dataBonita(ag.data) : '',
     hora: ag ? paraHora(ag.inicio) : '',
     quando: ag ? quandoTexto(ag.data) : '',
+    tolerancia: vars.tolerancia != null ? String(vars.tolerancia) : '',
+    limite: ag && vars.tolerancia != null ? paraHora(ag.inicio + Number(vars.tolerancia)) : '',
     agendamento: ag ? `*${ag.procedimento}${ag.medida ? ` — ${ag.medida}` : ''}*\n📅 ${dataBonita(ag.data)} às *${paraHora(ag.inicio)}*\n👤 ${ag.cliente_nome || ''}` : '',
   };
   t = t.replace(/\{(\w+)\}/g, (m, k) => (k in valores ? valores[k] : m));
