@@ -1,11 +1,11 @@
 {
- "versao": "2.5.0",
+ "versao": "2.6.0",
  "minimoInstalador": "1.8.0",
- "notas": "Sininho de avisos no painel (agendamentos, cancelamentos, lembretes enviados, Outros assuntos).",
+ "notas": "Botão Editar nos agendamentos (corrigir nome, telefone, procedimento, dia e hora).",
  "arquivos": [
   {
    "c": "src/agenda.js",
-   "sha": "af13882b7335d6a34690588ef4bcef132ba0d85d37f85273d9647095ff50f69c"
+   "sha": "a1117dbb4e5f57ba4b2975de73374fb433e6c7faab4ca6ecdafdebed61dcda6b"
   },
   {
    "c": "src/atendimento.js",
@@ -49,7 +49,7 @@
   },
   {
    "c": "src/painel.js",
-   "sha": "4af2d1ef2380b4622625b9460efed2a6ce661cd1b6ef718fba456bb0a5f85b20"
+   "sha": "e9cf3d6e393c3c05257d1c8addf3803b2175cb9480b239726935420024f2e6c1"
   },
   {
    "c": "src/redefinir-senha.js",
@@ -73,11 +73,11 @@
   },
   {
    "c": "public/app.js",
-   "sha": "9bcf8a6030c73cf39731aa86930901453b3b798cd77bea17d3ff0fa778cd5848"
+   "sha": "a1160ef840a8a2d4522670643feaaed89d50015bf9c76aa61bac8c9b2ab5d91e"
   },
   {
    "c": "public/estilo.css",
-   "sha": "f0cac0d31cd9a88da8608521593c8cffc02b2c3d924f9468dfe1f1ad793112f3"
+   "sha": "326fe96ac741fd7d3ade5f344efcd82de39e4a62101690958095f72a697bf215"
   },
   {
    "c": "public/icone.svg",
@@ -85,7 +85,7 @@
   },
   {
    "c": "public/index.html",
-   "sha": "cd351c6fffd151a974fbd791476ecef738d93d611f1e7020729efec0dd1a1642"
+   "sha": "9f3551721facfa29fb6571d13654e54e5dff89cc3c8dfa6fbd28779fbe528d66"
   },
   {
    "c": "public/manifest.json",
