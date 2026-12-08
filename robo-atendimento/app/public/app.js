@@ -717,29 +717,72 @@ async function abrirFichaDoCliente(nome, telefone) {
   } catch (err) { avisar(err.message, 'cancelado'); }
 }
 
-// ---------------- Horários de UM dia ----------------
-async function carregarDia() {
-  const d = $('#diaData').value || hoje(); $('#diaData').value = d;
+// ---------------- Agenda da semana (cada quadradinho vale só para aquele dia) ----------------
+let semIni = null; // segunda-feira da semana mostrada (AAAA-MM-DD)
+let semDados = {}; // semDados[data] = { slots }
+const isoDia = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+function segundaDe(iso) { const d = new Date(`${iso}T12:00:00`); const dw = (d.getDay() + 6) % 7; d.setDate(d.getDate() - dw); return isoDia(d); }
+function diasDaSemana() { const d0 = new Date(`${semIni}T12:00:00`); return [...Array(7)].map((_, i) => { const d = new Date(d0); d.setDate(d0.getDate() + i); return isoDia(d); }); }
+async function carregarDia() { // nome antigo, mantido: carrega a semana
+  if (!semIni) semIni = segundaDe(hoje());
+  const dias = diasDaSemana();
+  const f = (iso) => new Date(`${iso}T12:00:00`).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+  $('#semTitulo').textContent = `${f(dias[0])} a ${f(dias[6])}`;
   try {
-    const g = await api(`/api/dia/${d}`);
-    const dt = new Date(`${d}T12:00:00`);
-    $('#diaNome').textContent = dt.toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: '2-digit' });
-    const rot = { livre: 'Livre', fechado: 'Fechado', agendado: 'Marcado', fora: '' };
-    $('#gradeDia').innerHTML = g.slots.map((x) => `<button type="button" class="jan ${x.estado}" data-t="${x.t}" title="${x.cliente ? esc(x.cliente) : rot[x.estado] || 'Fora do horário — toque para abrir só nesse dia'}">
-      <b>${x.hora}</b><span>${x.cliente ? esc(x.cliente.split(' — ')[0]) : rot[x.estado]}</span></button>`).join('');
+    const lista = await Promise.all(dias.map((d) => api(`/api/dia/${d}`)));
+    semDados = {}; dias.forEach((d, i) => { semDados[d] = lista[i]; });
+    desenharSemana();
   } catch (err) { avisar(err.message, 'cancelado'); }
 }
-$('#diaData').addEventListener('change', carregarDia);
-const mudarDia = (n) => { const d = new Date(`${$('#diaData').value || hoje()}T12:00:00`); d.setDate(d.getDate() + n); $('#diaData').value = d.toISOString().slice(0, 10); carregarDia(); };
-$('#diaAnt').addEventListener('click', () => mudarDia(-1));
-$('#diaProx').addEventListener('click', () => mudarDia(1));
-$('#gradeDia').addEventListener('click', async (e) => {
-  const b = e.target.closest('.jan'); if (!b) return;
-  if (b.classList.contains('agendado')) { avisar(`Esse horário já está marcado (${b.title}). Para liberar, cancele na Agenda.`, 'cancelado'); return; }
-  b.disabled = true;
-  try { await api(`/api/dia/${$('#diaData').value}/janela`, { method: 'POST', body: { t: Number(b.dataset.t) } }); await carregarDia(); }
-  catch (err) { avisar(err.message, 'cancelado'); b.disabled = false; }
+function desenharSemana() {
+  const dias = diasDaSemana();
+  const tempos = new Set(); for (const d of dias) for (const s of semDados[d].slots) tempos.add(s.t);
+  const linhas = [...tempos].sort((x, y) => x - y);
+  const hojeIso = hoje();
+  let html = `<thead><tr><th></th>${dias.map((d) => { const dt = new Date(`${d}T12:00:00`); const dw = dt.getDay();
+    return `<th class="${d === hojeIso ? 'hoje' : ''}"><span class="curto">${NOMES_CURTOS[dw]}</span><span class="longo">${NOMES_LONGOS[dw]}</span><br><small>${dt.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}</small></th>`; }).join('')}</tr></thead><tbody>`;
+  for (const t of linhas) {
+    html += `<tr><th class="hora-lin">${hm(t)}</th>${dias.map((d) => {
+      const s = semDados[d].slots.find((x) => x.t === t);
+      if (!s) return '<td class="cel vazio"></td>';
+      const passou = d < hojeIso;
+      return `<td class="cel e-${s.estado}${passou ? ' passado' : ''}" data-d="${d}" data-t="${t}" title="${s.cliente ? esc(s.cliente) : ''}">${s.estado === 'agendado' ? '●' : ''}</td>`;
+    }).join('')}</tr>`;
+  }
+  $('#gradeSemana').innerHTML = html + '</tbody>';
+}
+let modoSem = null; const filaSem = []; let rodandoSem = false;
+async function processarFilaSem() {
+  if (rodandoSem) return; rodandoSem = true;
+  while (filaSem.length) {
+    const { d, t } = filaSem.shift();
+    try { const g = await api(`/api/dia/${d}/janela`, { method: 'POST', body: { t } }); semDados[d] = g; }
+    catch (err) { avisar(err.message, 'cancelado'); }
+  }
+  rodandoSem = false; desenharSemana();
+}
+function aplicarSem(td) {
+  if (!td || !td.dataset.d) return;
+  const aberto = td.classList.contains('e-livre');
+  const fechado = td.classList.contains('e-fechado') || td.classList.contains('e-fora');
+  if (td.classList.contains('e-agendado')) { if (!modoSem || modoSem === 'clique') avisar(`Esse horário já tem cliente (${td.title}). Para liberar, cancele na Agenda.`, 'cancelado'); return; }
+  if ((modoSem === 'fechar' && !aberto) || (modoSem === 'abrir' && !fechado)) return;
+  td.className = `cel ${aberto ? 'e-fechado' : 'e-livre'}`; // muda na tela na hora
+  filaSem.push({ d: td.dataset.d, t: Number(td.dataset.t) }); processarFilaSem();
+}
+$('#gradeSemana').addEventListener('pointerdown', (e) => {
+  const td = e.target.closest('td.cel'); if (!td || !td.dataset.d) return;
+  if (td.classList.contains('e-agendado')) { modoSem = 'clique'; aplicarSem(td); modoSem = null; return; }
+  modoSem = td.classList.contains('e-livre') ? 'fechar' : 'abrir';
+  aplicarSem(td);
+  if (e.pointerType !== 'mouse') modoSem = null;
 });
+$('#gradeSemana').addEventListener('pointerover', (e) => { if (modoSem && modoSem !== 'clique') aplicarSem(e.target.closest('td.cel')); });
+document.addEventListener('pointerup', () => { modoSem = null; });
+const mudarSemana = (n) => { const d = new Date(`${semIni}T12:00:00`); d.setDate(d.getDate() + 7 * n); semIni = isoDia(d); carregarDia(); };
+$('#semAnt').addEventListener('click', () => mudarSemana(-1));
+$('#semProx').addEventListener('click', () => mudarSemana(1));
+$('#semHoje').addEventListener('click', () => { semIni = segundaDe(hoje()); carregarDia(); });
 
 // ---------------- Horários (grade da semana) ----------------
 const ORDEM_DIAS = [1, 2, 3, 4, 5, 6, 0];
@@ -813,7 +856,7 @@ $('#salvarGrade').addEventListener('click', async () => {
   }
   try {
     config = await api('/api/config', { method: 'PUT', body: { horarios } });
-    montarGrade(); avisar('Horários salvos! O robô já usa os novos horários. ✅', 'novo');
+    montarGrade(); carregarDia(); avisar('Horários padrão salvos! ✅', 'novo');
   } catch (err) { avisar(err.message, 'cancelado'); }
 });
 

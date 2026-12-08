@@ -297,3 +297,17 @@ html, body { touch-action: manipulation; -webkit-text-size-adjust: 100%; text-si
 .sino-item small { display: block; color: #888; margin-top: 2px; }
 .sino-dia { padding: 8px 14px 4px; font-size: .75em; font-weight: 700; color: #6d28d9; text-transform: uppercase; letter-spacing: .5px; }
 .acoes .btn-editar { background: #ede9fe; color: #4c1d95; }
+/* Agenda da semana (quadradinhos por data) */
+.grade-sem th small { font-weight: 400; color: var(--cinza); }
+.grade-sem thead th.hoje { color: #fff; background: var(--roxo); border-radius: 8px; }
+.grade-sem thead th.hoje small { color: #ede9fe; }
+.grade-sem .cel { text-align: center; font-size: .7em; color: #fff; }
+.grade-sem .cel.e-livre { background: #d1fae5; }
+.grade-sem .cel.e-fechado { background: #ef4444; }
+.grade-sem .cel.e-agendado { background: #3b5bdb; cursor: not-allowed; }
+.grade-sem .cel.e-fora { background: #f1f0ee; }
+.grade-sem .cel.vazio { background: transparent; cursor: default; }
+.grade-sem .cel.passado { opacity: .45; }
+.grade-sem .cel.e-livre:hover { background: #a7f3d0; }
+.grade-sem .cel.e-fora:hover { background: #e3e0db; }
+.q.agend { background: #3b5bdb; } .q.fora { background: #f1f0ee; border: 1px solid #ddd; }
