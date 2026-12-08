@@ -1,7 +1,7 @@
 {
- "versao": "2.8.0",
+ "versao": "2.8.1",
  "minimoInstalador": "1.8.0",
- "notas": "Horários: agenda da semana com quadradinhos por data (fechar um dia não muda as outras semanas).",
+ "notas": "A lista de horários do Novo agendamento se atualiza sozinha ao abrir a tela.",
  "arquivos": [
   {
    "c": "src/agenda.js",
@@ -73,7 +73,7 @@
   },
   {
    "c": "public/app.js",
-   "sha": "317085e9f67f60a76d30d6c4f28d8a28f04dd6c7d164864be7c632a9afd39cbb"
+   "sha": "fad0d87c7085c72e4573c222aa9d4cda0c87c3bdb56cb4417f42d8978a7da723"
   },
   {
    "c": "public/estilo.css",
