@@ -1,11 +1,11 @@
 {
- "versao": "2.8.1",
+ "versao": "2.8.2",
  "minimoInstalador": "1.8.0",
- "notas": "A lista de horários do Novo agendamento se atualiza sozinha ao abrir a tela.",
+ "notas": "Novo agendamento: o procedimento ocupa sozinho os quadradinhos seguintes (ex.: 60 min pega 2 quadradinhos).",
  "arquivos": [
   {
    "c": "src/agenda.js",
-   "sha": "a1117dbb4e5f57ba4b2975de73374fb433e6c7faab4ca6ecdafdebed61dcda6b"
+   "sha": "a0b96a0f3ca07bd82ccfb2b6ef6a72055ccc3396a71911039665812aa88024dd"
   },
   {
    "c": "src/atendimento.js",
@@ -49,7 +49,7 @@
   },
   {
    "c": "src/painel.js",
-   "sha": "8ce5d4861083161baa7de7eb6f88978a8f3dda8d042c6259413ede12a24267b5"
+   "sha": "1bd2646bb94d4fe1c8a3a78e10299071b403e3e7d710e299ffaf6803c3134280"
   },
   {
    "c": "src/redefinir-senha.js",
@@ -73,7 +73,7 @@
   },
   {
    "c": "public/app.js",
-   "sha": "fad0d87c7085c72e4573c222aa9d4cda0c87c3bdb56cb4417f42d8978a7da723"
+   "sha": "954ef2076306fdfff1e0be6b73798e22162f828519cca23351cf9ea1f01def82"
   },
   {
    "c": "public/estilo.css",
