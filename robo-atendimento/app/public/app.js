@@ -214,6 +214,7 @@ $$('.menu-baixo button').forEach((b) => b.addEventListener('click', () => {
   if (b.dataset.aba === 'abaHorarios') carregarDia();
   if (b.dataset.aba === 'abaFichas') mostrarLista();
   if (b.dataset.aba === 'abaNovo' && editandoId) modoNovo();
+  if (b.dataset.aba === 'abaNovo' && !editandoId) carregarHorariosNovo($('#novoHora').value);
   window.scrollTo(0, 0);
 }));
 
