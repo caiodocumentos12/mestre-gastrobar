@@ -234,7 +234,7 @@ let editandoId = null;
 async function carregarHorariosNovo(manter) {
   const proc = $('#novoProc').value; const data = $('#novoData').value;
   if (!proc || !data) return;
-  const horas = await api(`/api/horarios?data=${data}&procedimento=${encodeURIComponent(proc)}${editandoId ? `&ignorar=${editandoId}` : ''}`);
+  const horas = await api(`/api/horarios?painel=1&data=${data}&procedimento=${encodeURIComponent(proc)}${editandoId ? `&ignorar=${editandoId}` : ''}`);
   $('#novoHora').innerHTML = horas.length ? horas.map((h) => `<option>${h}</option>`).join('') : '<option value="">Sem horários livres neste dia</option>';
   if (typeof manter === 'string' && horas.includes(manter)) $('#novoHora').value = manter;
 }
