@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { estadoLicenca, ativarLicenca } from './licenca.js';
 import { db, pastaDados, lerConfig, salvarConfig, lerValor, gravarValor, registrarEvento } from './db.js';
-import { horariosLivres, criarAgendamento, editarAgendamento, mudarStatus, paraHora, paraMin, dataBonita, textoAgendamento, momento, gradeDoDia, alternarJanela } from './agenda.js';
+import { horariosLivres, horariosPainel, criarAgendamento, editarAgendamento, mudarStatus, paraHora, paraMin, dataBonita, textoAgendamento, momento, gradeDoDia, alternarJanela } from './agenda.js';
 import { estado, enviar, desconectarWhatsApp, codigoPorTelefone } from './whatsapp.js';
 import { processar } from './atendimento.js';
 import { receberAgendamento, lancar, estornar, resumoCaixa, listarProdutos, salvarProduto, venderProdutos } from './caixa.js';
@@ -114,7 +114,7 @@ export function iniciarPainel({ servidor = '' } = {}) {
     const proc = cfg.procedimentos.find((p) => p.nome === req.query.procedimento);
     if (!proc) return res.json([]);
     const ignorarId = Number(req.query.ignorar) || null;
-    const livres = horariosLivres(req.query.data, proc.duracao, { cfg, ignorarId });
+    const livres = (req.query.painel ? horariosPainel : horariosLivres)(req.query.data, proc.duracao, { cfg, ignorarId });
     // editando: o horário que já era dele aparece sempre, mesmo que esteja fora da grade
     if (ignorarId) {
       const a = db.prepare('SELECT data,inicio FROM agendamentos WHERE id=?').get(ignorarId);

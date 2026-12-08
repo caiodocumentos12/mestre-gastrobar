@@ -45,6 +45,29 @@ export function horariosLivres(data, duracao, { ignorarId = null, cfg = lerConfi
   return livres;
 }
 
+/**
+ * Horários que a DONA pode escolher no painel: basta o quadradinho do começo estar livre.
+ * O procedimento ocupa sozinho os quadradinhos seguintes (ex.: 60 min às 14:00 pega 14:00 e 14:30),
+ * mesmo que estejam fechados ou fora do horário — só não passa por cima de outra cliente.
+ */
+export function horariosPainel(data, duracao, { ignorarId = null, cfg = lerConfig() } = {}) {
+  const passo = cfg.intervalo_minutos || 30;
+  const ags = db.prepare("SELECT id,inicio,fim FROM agendamentos WHERE data=? AND status NOT IN ('cancelado')").all(data)
+    .filter((a) => a.id !== ignorarId);
+  const agora = new Date();
+  const livres = [];
+  for (const s of gradeDoDia(data, cfg).slots) {
+    const t = s.t, f = t + duracao;
+    if (f > 1440) continue;
+    if (momento(data, t) < agora) continue;
+    const ocupaComeco = ags.filter((x) => t < x.fim && t + passo > x.inicio).length >= (cfg.profissionais || 1);
+    if (s.estado !== 'livre' && !(s.estado === 'agendado' && !ocupaComeco)) continue;
+    if (ags.filter((x) => t < x.fim && f > x.inicio).length >= (cfg.profissionais || 1)) continue;
+    livres.push(t);
+  }
+  return livres;
+}
+
 /** Períodos de atendimento de uma data (em minutos): horário padrão da semana + horários abertos só nesse dia. */
 export function periodosDoDia(data, cfg = lerConfig()) {
   const passo = cfg.intervalo_minutos || 30;
