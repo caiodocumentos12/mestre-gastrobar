@@ -1,7 +1,7 @@
 {
- "versao": "2.7.0",
+ "versao": "2.8.0",
  "minimoInstalador": "1.8.0",
- "notas": "Tolerância de atraso: avisa a cliente atrasada e a Dra. no sininho.",
+ "notas": "Horários: agenda da semana com quadradinhos por data (fechar um dia não muda as outras semanas).",
  "arquivos": [
   {
    "c": "src/agenda.js",
@@ -73,11 +73,11 @@
   },
   {
    "c": "public/app.js",
-   "sha": "c374e624a086f00a28d0504ef8a577b9b2772225dd0291f6211794abceec99b0"
+   "sha": "317085e9f67f60a76d30d6c4f28d8a28f04dd6c7d164864be7c632a9afd39cbb"
   },
   {
    "c": "public/estilo.css",
-   "sha": "326fe96ac741fd7d3ade5f344efcd82de39e4a62101690958095f72a697bf215"
+   "sha": "36be53a01de626452ce4a28cab1e6165c5671abbf005ec5804b623ded55ce99f"
   },
   {
    "c": "public/icone.svg",
@@ -85,7 +85,7 @@
   },
   {
    "c": "public/index.html",
-   "sha": "e2ea54b79f7793986ba351a0ced29a3a292291b95161db60503392f787a59367"
+   "sha": "a9007d2d9a0ff002f2015a48fa9b8a67e269c5ebf8549ca139161c219be18da5"
   },
   {
    "c": "public/manifest.json",
