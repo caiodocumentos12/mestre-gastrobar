@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#1E1216">
+<title>Cantinho da Bombom · pela internet</title>
+<style>
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#1E1216;color:#222}
+#entrar{min-height:100vh;display:grid;place-items:center;padding:20px;box-sizing:border-box}
+#entrar form{background:#fff;border-radius:18px;max-width:380px;width:100%;padding:26px;display:flex;flex-direction:column;gap:12px;box-sizing:border-box}
+#entrar h1{margin:0;font-size:22px;text-align:center}#entrar p{margin:0;color:#666;text-align:center;font-size:14px}
+#entrar label{display:flex;flex-direction:column;gap:4px;font-weight:600;font-size:14px}
+#entrar input{font-size:17px;padding:12px;border:1px solid #ccc;border-radius:10px}
+#entrar button{font-size:17px;font-weight:700;padding:14px;border:0;border-radius:12px;background:#B8336A;color:#fff;cursor:pointer}
+#entrar button:disabled{opacity:.6}#erro{color:#c62828;font-weight:700;min-height:1em;text-align:center}
+#carregando{min-height:100vh;display:grid;place-items:center;color:#fff;font-size:18px}
+</style>
+</head>
+<body>
+<div id="carregando">Carregando…</div>
+<script type="module">
+const FB = "https://www.gstatic.com/firebasejs/10.12.2/";
+const CFG = { apiKey: "AIzaSyBNRStQ4f4pUzp3A4CzCI34lAk-6jPl2nQ", authDomain: "mestre-gastrobar-bombom.firebaseapp.com", databaseURL: "https://mestre-gastrobar-bombom-default-rtdb.firebaseio.com", projectId: "mestre-gastrobar-bombom", appId: "1:987678216385:web:6ce9979f07d174e0138440" };
+const [a, au, d] = await Promise.all([import(FB + "firebase-app.js"), import(FB + "firebase-auth.js"), import(FB + "firebase-database.js")]);
+const app = a.getApps().length ? a.getApp() : a.initializeApp(CFG);
+const auth = au.getAuth(app), db = d.getDatabase(app);
+if (window.MG_EMULADOR && !window.__emu) { window.__emu = 1; au.connectAuthEmulator(auth, "http://127.0.0.1:9099", { disableWarnings: true }); d.connectDatabaseEmulator(db, "127.0.0.1", 9000) }
+const erroTxt = e => { const c = (e && e.code) || ""; if (/invalid-credential|wrong-password|user-not-found/.test(c)) return "E-mail ou senha errados."; if (/too-many/.test(c)) return "Muitas tentativas. Espere uns minutos."; if (/network/.test(c)) return "Sem internet agora."; return "Não deu certo: " + ((e && e.message) || e) };
+function pedirSenha(msg) {
+  return new Promise(ok => {
+    document.body.innerHTML = `<div id="entrar"><form><h1>Cantinho da Bombom</h1><p>Acesso pela internet. Entre com o e-mail e a senha cadastrados no notebook do bar.</p>
+      <label>E-mail<input type="email" name="e" autocomplete="username" required></label><label>Senha<input type="password" name="s" autocomplete="current-password" required></label>
+      <div id="erro" role="alert">${msg || ""}</div><button type="submit">Entrar</button></form></div>`;
+    document.querySelector("form").addEventListener("submit", async ev => {
+      ev.preventDefault(); const b = ev.target.querySelector("button"); b.disabled = true; document.getElementById("erro").textContent = "";
+      try { await au.signInWithEmailAndPassword(auth, ev.target.e.value.trim(), ev.target.s.value); ok() } catch (e) { document.getElementById("erro").textContent = erroTxt(e); b.disabled = false }
+    });
+  });
+}
+await auth.authStateReady();
+let arqs = null;
+for (;;) {
+  if (!auth.currentUser) await pedirSenha();
+  try { const s = await d.get(d.ref(db, "app/arquivos")); arqs = s.val(); break }
+  catch (e) { await au.signOut(auth); await pedirSenha("Esta conta não tem acesso a este bar.") }
+}
+if (!arqs) { document.body.innerHTML = '<div id="carregando">O notebook do bar ainda não enviou o programa. Ligue o acesso pela internet no notebook (Ajustes).</div>'; throw 0 }
+const pega = n => arqs[encodeURIComponent(n).replace(/\./g, "%2E")] || "";
+window.MG_NUVEM = true;
+const html = pega("index.html"); const corpo = (html.match(/<body[^>]*>([\s\S]*)<\/body>/i) || [, ""])[1].replace(/<script[\s\S]*?<\/script>/gi, "");
+document.body.innerHTML = corpo;
+const st = document.createElement("style"); st.textContent = pega("estilo.css"); document.head.appendChild(st);
+const url = (t, tipo) => URL.createObjectURL(new Blob([t], { type: tipo }));
+const pix = document.createElement("script"); pix.src = url(pega("pix.js"), "text/javascript"); document.body.appendChild(pix);
+await new Promise(r => { pix.onload = r; pix.onerror = r });
+const bancoUrl = url(pega("banco.js"), "text/javascript");
+const appJs = pega("app.js").replace(/from\s+["']\.\/banco\.js["']/, 'from "' + bancoUrl + '"');
+await import(url(appJs, "text/javascript"));
+</script>
+</body>
+</html>
