@@ -1,7 +1,7 @@
 {
- "versao": "2.8.2",
+ "versao": "2.8.3",
  "minimoInstalador": "1.8.0",
- "notas": "Novo agendamento: o procedimento ocupa sozinho os quadradinhos seguintes (ex.: 60 min pega 2 quadradinhos).",
+ "notas": "Painel sem zoom no celular e no notebook.",
  "arquivos": [
   {
    "c": "src/agenda.js",
@@ -73,11 +73,11 @@
   },
   {
    "c": "public/app.js",
-   "sha": "954ef2076306fdfff1e0be6b73798e22162f828519cca23351cf9ea1f01def82"
+   "sha": "6f37e1859a0169cc8a39d1026976e75975a44fabf10bb38ce9a0d7ef1463718d"
   },
   {
    "c": "public/estilo.css",
-   "sha": "36be53a01de626452ce4a28cab1e6165c5671abbf005ec5804b623ded55ce99f"
+   "sha": "bc4ed8cdfafa72f938433f5e72cf702c5fa2c7054ad926c7c4f99ace06f04b9e"
   },
   {
    "c": "public/icone.svg",
