@@ -948,6 +948,16 @@ setInterval(() => { if (token) carregarLicenca(); }, 30 * 60000);
 // ---------- Sem zoom no celular (o iPhone ignora o "user-scalable=no", então bloqueamos o gesto de pinça) ----------
 for (const ev of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(ev, (e) => e.preventDefault(), { passive: false });
 document.addEventListener('touchmove', (e) => { if (e.touches && e.touches.length > 1) e.preventDefault(); }, { passive: false });
+// sem zoom de dois toques (iPhone às vezes ignora o touch-action)
+let ultimoToque = 0;
+document.addEventListener('touchend', (e) => {
+  const agora = Date.now();
+  if (agora - ultimoToque < 350 && !e.target.closest('input, textarea, select')) e.preventDefault();
+  ultimoToque = agora;
+}, { passive: false });
+// computador/notebook: sem zoom com Ctrl + rodinha do mouse e Ctrl + / Ctrl -
+document.addEventListener('wheel', (e) => { if (e.ctrlKey || e.metaKey) e.preventDefault(); }, { passive: false });
+document.addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && ['+', '=', '-', '_', '0'].includes(e.key)) e.preventDefault(); });
 
 // ---------- Sininho de avisos ----------
 const ICONE_AVISO = { atraso: '⏳', novo: '📅', cancelado: '❌', confirmado: '✅', caixa: '💰', lembrete: '🔔', outros: '🙋', whatsapp: '📱' };
