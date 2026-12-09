@@ -1,7 +1,7 @@
 {
- "versao": "2.8.3",
+ "versao": "2.8.4",
  "minimoInstalador": "1.8.0",
- "notas": "Painel sem zoom no celular e no notebook.",
+ "notas": "Aba Horários: lista dos pacientes do dia em cima da grade.",
  "arquivos": [
   {
    "c": "src/agenda.js",
@@ -73,11 +73,11 @@
   },
   {
    "c": "public/app.js",
-   "sha": "6f37e1859a0169cc8a39d1026976e75975a44fabf10bb38ce9a0d7ef1463718d"
+   "sha": "c1dcf392989e122a039c9deff9bdc82c61f2c54faad2d28982df7d864a215cbe"
   },
   {
    "c": "public/estilo.css",
-   "sha": "bc4ed8cdfafa72f938433f5e72cf702c5fa2c7054ad926c7c4f99ace06f04b9e"
+   "sha": "c4d337a4aabb7275633b123dc4daa6caaf96848df5bdcd236fc5c442f0b72f15"
   },
   {
    "c": "public/icone.svg",
@@ -85,7 +85,7 @@
   },
   {
    "c": "public/index.html",
-   "sha": "a9007d2d9a0ff002f2015a48fa9b8a67e269c5ebf8549ca139161c219be18da5"
+   "sha": "ca48b31700845ba3c720119e1f36760ab3651c2431ac184729e220c374ab5c10"
   },
   {
    "c": "public/manifest.json",
