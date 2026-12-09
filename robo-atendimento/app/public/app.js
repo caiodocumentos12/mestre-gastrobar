@@ -721,6 +721,7 @@ async function abrirFichaDoCliente(nome, telefone) {
 // ---------------- Agenda da semana (cada quadradinho vale só para aquele dia) ----------------
 let semIni = null; // segunda-feira da semana mostrada (AAAA-MM-DD)
 let semDados = {}; // semDados[data] = { slots }
+let semDia = null; // dia escolhido para a lista de pacientes
 const isoDia = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 function segundaDe(iso) { const d = new Date(`${iso}T12:00:00`); const dw = (d.getDay() + 6) % 7; d.setDate(d.getDate() - dw); return isoDia(d); }
 function diasDaSemana() { const d0 = new Date(`${semIni}T12:00:00`); return [...Array(7)].map((_, i) => { const d = new Date(d0); d.setDate(d0.getDate() + i); return isoDia(d); }); }
@@ -734,6 +735,20 @@ async function carregarDia() { // nome antigo, mantido: carrega a semana
     semDados = {}; dias.forEach((d, i) => { semDados[d] = lista[i]; });
     desenharSemana();
   } catch (err) { avisar(err.message, 'cancelado'); }
+  if (!semDia || !dias.includes(semDia)) semDia = dias.includes(hoje()) ? hoje() : dias[0];
+  carregarPacientesDia();
+}
+async function carregarPacientesDia() {
+  const d = semDia; if (!d) return;
+  const dt = new Date(`${d}T12:00:00`);
+  $('#pacDiaTitulo').textContent = `👥 Pacientes ${d === hoje() ? 'de hoje' : 'do dia'} — ${NOMES_LONGOS[dt.getDay()]}, ${dt.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}`;
+  $$('#gradeSemana thead th[data-d]').forEach((th) => th.classList.toggle('escolhido', th.dataset.d === d));
+  try {
+    const lista = (await api(`/api/agenda?de=${d}`)).filter((a) => a.status !== 'cancelado');
+    $('#pacDiaLista').innerHTML = lista.length
+      ? lista.map((a) => `<div class="pac-item st-${esc(a.status || '')}"><b>${a.hora}–${a.hora_fim}</b> <span>${esc(a.cliente_nome || '')}</span> <small>${esc(a.procedimento || '')}${a.medida ? ` — ${esc(a.medida)}` : ''}${a.status && a.status !== 'marcado' ? ` · ${SITUACOES[a.status] || a.status}` : ''}${a.status === 'concluido' ? ' ✅' : ''}</small></div>`).join('')
+      : '<p class="dica" style="margin:4px 0">Nenhum paciente marcado neste dia.</p>';
+  } catch (err) { $('#pacDiaLista').innerHTML = `<p class="dica">${esc(err.message)}</p>`; }
 }
 function desenharSemana() {
   const dias = diasDaSemana();
@@ -741,7 +756,7 @@ function desenharSemana() {
   const linhas = [...tempos].sort((x, y) => x - y);
   const hojeIso = hoje();
   let html = `<thead><tr><th></th>${dias.map((d) => { const dt = new Date(`${d}T12:00:00`); const dw = dt.getDay();
-    return `<th class="${d === hojeIso ? 'hoje' : ''}"><span class="curto">${NOMES_CURTOS[dw]}</span><span class="longo">${NOMES_LONGOS[dw]}</span><br><small>${dt.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}</small></th>`; }).join('')}</tr></thead><tbody>`;
+    return `<th data-d="${d}" class="${d === hojeIso ? 'hoje' : ''}${d === semDia ? ' escolhido' : ''}"><span class="curto">${NOMES_CURTOS[dw]}</span><span class="longo">${NOMES_LONGOS[dw]}</span><br><small>${dt.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}</small></th>`; }).join('')}</tr></thead><tbody>`;
   for (const t of linhas) {
     html += `<tr><th class="hora-lin">${hm(t)}</th>${dias.map((d) => {
       const s = semDados[d].slots.find((x) => x.t === t);
@@ -777,6 +792,10 @@ $('#gradeSemana').addEventListener('pointerdown', (e) => {
   modoSem = td.classList.contains('e-livre') ? 'fechar' : 'abrir';
   aplicarSem(td);
   if (e.pointerType !== 'mouse') modoSem = null;
+});
+$('#gradeSemana').addEventListener('click', (e) => {
+  const th = e.target.closest('thead th[data-d]'); if (!th) return;
+  semDia = th.dataset.d; carregarPacientesDia();
 });
 $('#gradeSemana').addEventListener('pointerover', (e) => { if (modoSem && modoSem !== 'clique') aplicarSem(e.target.closest('td.cel')); });
 document.addEventListener('pointerup', () => { modoSem = null; });

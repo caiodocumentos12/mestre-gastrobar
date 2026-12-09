@@ -314,3 +314,14 @@ html, body { overflow-x: hidden; max-width: 100%; }
 .grade-sem .cel.e-livre:hover { background: #a7f3d0; }
 .grade-sem .cel.e-fora:hover { background: #e3e0db; }
 .q.agend { background: #3b5bdb; } .q.fora { background: #f1f0ee; border: 1px solid #ddd; }
+
+/* Pacientes do dia (aba Horários) */
+.pac-dia { background: #faf7ff; border: 1px solid #e9e3f7; border-radius: 12px; padding: 10px 12px; margin: 0 0 10px; }
+.pac-dia h4 { margin: 0 0 6px; color: #4c1d95; font-size: 1em; }
+.pac-item { padding: 6px 0; border-bottom: 1px dashed #e3dcf3; display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; }
+.pac-item:last-child { border-bottom: 0; }
+.pac-item b { color: #3b5bdb; }
+.pac-item small { color: var(--cinza); width: 100%; }
+.pac-item.st-concluido, .pac-item.st-faltou { opacity: .65; }
+.grade-sem thead th[data-d] { cursor: pointer; }
+.grade-sem thead th.escolhido:not(.hoje) { outline: 2px solid var(--roxo); border-radius: 8px; }
