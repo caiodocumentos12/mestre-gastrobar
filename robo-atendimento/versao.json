@@ -1,7 +1,7 @@
 {
- "versao": "2.8.4",
+ "versao": "2.8.5",
  "minimoInstalador": "1.8.0",
- "notas": "Aba Horários: lista dos pacientes do dia em cima da grade.",
+ "notas": "Mensagens para pacientes marcadas pelo painel agora chegam: o robô confere o número certo no WhatsApp (com ou sem o 9).",
  "arquivos": [
   {
    "c": "src/agenda.js",
@@ -61,7 +61,7 @@
   },
   {
    "c": "src/tarefas.js",
-   "sha": "4162bf069aa6fa159c6b827ca229c9f4098ad2d18dd964a963b4c121421b58b1"
+   "sha": "727c7dffe6b3f522730d72ad693bb1cb015906690f618ce6302792b00445c9c5"
   },
   {
    "c": "src/textos.js",
@@ -69,7 +69,7 @@
   },
   {
    "c": "src/whatsapp.js",
-   "sha": "2f72ee85b34657cffa1dcbd3c316046a41ba80157d4e1b4004b8f3aa5b9f4f1f"
+   "sha": "1e60ca092f7107a5df80137b1945392ff7363b1865df89567b4354aee482db7d"
   },
   {
    "c": "public/app.js",
