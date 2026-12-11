@@ -22,8 +22,8 @@ export async function lembretes() {
     if (!devidos.length) continue;
     // manda só um lembrete por vez, mesmo que duas janelas tenham chegado juntas
     db.prepare('UPDATE agendamentos SET lembretes_enviados=? WHERE id=?').run(JSON.stringify([...enviados, ...devidos]), a.id);
-    await enviar(a.cliente_jid, prepararLembrete(a, Math.min(...devidos)));
-    registrarEvento('lembrete', `Lembrete enviado para ${a.cliente_nome || 'a cliente'} — ${a.procedimento} ${dataBonita(a.data)} às ${paraHora(a.inicio)}`);
+    const foi = await enviar(a.cliente_jid, prepararLembrete(a, Math.min(...devidos)));
+    if (foi) registrarEvento('lembrete', `Lembrete enviado para ${a.cliente_nome || 'a cliente'} — ${a.procedimento} ${dataBonita(a.data)} às ${paraHora(a.inicio)}`);
   }
 }
 

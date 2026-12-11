@@ -4,7 +4,7 @@ import pino from 'pino';
 import QRCode from 'qrcode';
 import fs from 'node:fs';
 import path from 'node:path';
-import { pastaDados, lerConfig, lerValor, salvarContato, registrarEvento } from './db.js';
+import { db, pastaDados, lerConfig, lerValor, salvarContato, registrarEvento } from './db.js';
 import { processar, processarDona } from './atendimento.js';
 import { licencaAtiva } from './licenca.js';
 
@@ -28,15 +28,58 @@ const foiORobo = (msg, texto) => enviadasPeloRobo.has(msg.key.id) || (texto && t
 
 const soDigitos = (j) => (j && j.endsWith('@s.whatsapp.net') ? j.split('@')[0].split(':')[0] : null);
 
+// Número digitado no painel (ex.: 62 99999-9999) nem sempre é o "endereço" real no WhatsApp:
+// em muitos DDDs a conta está registrada SEM o 9 da frente (556299999999). Mandar para o endereço
+// errado não dá erro — a mensagem simplesmente nunca chega. Por isso conferimos com o WhatsApp antes.
+const jidsConferidos = new Map(); // jid digitado -> jid real (ou null se não tem WhatsApp)
+function variantesBR(num) {
+  const v = [num];
+  if (num.startsWith('55')) {
+    const ddd = num.slice(2, 4), resto = num.slice(4);
+    if (resto.length === 9 && resto[0] === '9') v.push(`55${ddd}${resto.slice(1)}`);
+    if (resto.length === 8) v.push(`55${ddd}9${resto}`);
+    if (resto.length === 10 && resto.startsWith('99')) v.push(`55${ddd}${resto.slice(1)}`, `55${ddd}${resto.slice(2)}`); // 9 digitado a mais
+  }
+  return [...new Set(v)];
+}
+export async function jidReal(jid) {
+  if (!jid || !jid.endsWith('@s.whatsapp.net') || !sock) return jid;
+  if (jidsConferidos.has(jid)) return jidsConferidos.get(jid);
+  const num = jid.split('@')[0].split(':')[0];
+  try {
+    const r = await sock.onWhatsApp(...variantesBR(num));
+    if (!Array.isArray(r)) return jid; // WhatsApp não respondeu: tenta do jeito que está
+    const achou = (r || []).find((x) => x?.exists);
+    const real = achou ? (achou.jid || `${achou.number || num}@s.whatsapp.net`) : null;
+    jidsConferidos.set(jid, real);
+    if (real && real !== jid) {
+      try { db.prepare('UPDATE agendamentos SET cliente_jid=? WHERE cliente_jid=?').run(real, jid); } catch { /* segue */ }
+    }
+    return real;
+  } catch (e) {
+    console.error('Não consegui conferir o número', num, e.message);
+    return jid; // sem resposta do WhatsApp: tenta do jeito que está
+  }
+}
+
+/** Manda uma mensagem. Devolve true se saiu, false se não deu (ex.: número sem WhatsApp). */
 export async function enviar(jid, texto) {
-  if (!jid) return;
-  if (!estado.conectado || !sock) { fila.push({ jid, texto }); return; }
+  if (!jid) return false;
+  if (!estado.conectado || !sock) { fila.push({ jid, texto }); return true; }
+  const destino = await jidReal(jid);
+  if (!destino) {
+    console.error('Número sem WhatsApp:', jid);
+    registrarEvento('erro', `⚠️ Mensagem NÃO enviada: o número ${jid.split('@')[0]} não tem WhatsApp. Confira o telefone no agendamento.`);
+    return false;
+  }
   marcarTextoDoRobo(texto);
   try {
-    const r = await sock.sendMessage(jid, { text: texto });
+    const r = await sock.sendMessage(destino, { text: texto });
     if (r?.key?.id) { enviadasPeloRobo.add(r.key.id); if (enviadasPeloRobo.size > 2000) enviadasPeloRobo.clear(); }
+    return true;
   } catch (e) {
-    console.error('Erro ao enviar para', jid, e.message);
+    console.error('Erro ao enviar para', destino, e.message);
+    return false;
   }
 }
 
